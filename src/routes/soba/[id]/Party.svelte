@@ -1,0 +1,565 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { SvelteDate } from 'svelte/reactivity';
+  import { flip } from 'svelte/animate';
+  import { api, ApiError, message_of } from '#lib/api.ts';
+  import Dialog from '#lib/Dialog.svelte';
+  import { fmt, units_of, type DrinkType } from '#lib/drinks.ts';
+  import Face from '#lib/Face.svelte';
+  import { watch } from '#lib/live.ts';
+  import { shrink } from '#lib/photo.ts';
+  import { queue, type Pending } from '#lib/queue.svelte.ts';
+  import type { RoomState } from '#lib/server/rooms.ts';
+  import { toast } from '#lib/toast.svelte.ts';
+  import DrinkSheet from './DrinkSheet.svelte';
+  import Help from './Help.svelte';
+  import Menu from './Menu.svelte';
+
+  let { initial, me_id }: { initial: RoomState; me_id: string } = $props();
+
+  type Mode = 'auto' | 'on' | 'off';
+  const TABS = [
+    { id: 'units', label: 'Enote' },
+    { id: 'drinks', label: 'Pijače' },
+    { id: 'soft', label: 'Voda' },
+    { id: 'room_xp', label: 'XP' },
+  ] as const;
+
+  // svelte-ignore state_referenced_locally
+  let live = $state.raw(initial);
+  let tab = $state<(typeof TABS)[number]['id']>('units');
+  let sheet_for = $state<string[] | null>(null);
+  let sheet_open = $state(false);
+  let menu_open = $state(false);
+  let help_open = $state(false);
+  let logged = $state.raw<Pending[]>([]);
+  let logged_open = $state(false);
+  let logged_xp = $state(0);
+  let level_up = $state.raw<{ level: number; title: string } | null>(null);
+  let photo_view = $state<string | null>(null);
+  let first_photo = $state.raw<string | null>(null);
+  let mode = $state<Mode>('auto');
+  const now = new SvelteDate();
+  // Waits until the confirmation is closed, so two full-screen messages never compete.
+  const level_open = $derived(level_up !== null && !logged_open && !sheet_open);
+
+  const me = $derived(live.players.find((p) => p.id === me_id)!);
+  const player = (id: string) => live.players.find((p) => p.id === id);
+  const waiting = $derived(queue.items.filter((i) => i.room_id === live.room.id && !i.sent));
+  const ranked = $derived([...live.players].sort((a, b) => b[tab] - a[tab] || a.name.localeCompare(b.name, 'sl')));
+  const top_value = $derived(Math.max(1e-9, ranked[0]?.[tab] ?? 0));
+
+  const recent_units = $derived.by(() => {
+    const since = now.getTime() - 4 * 3_600_000;
+    const own = live.drinks.filter((d) => d.player_id === me_id && d.ts > since);
+    return own.reduce((sum, d) => sum + units_of(d), 0);
+  });
+  const mood = $derived([0.01, 3, 6, 10].filter((limit) => recent_units >= limit).length);
+  const stage = $derived(mode === 'on' ? 2 : mode === 'off' ? 0 : recent_units >= 8 ? 2 : recent_units >= 4 ? 1 : 0);
+  const thirsty = $derived.by(() => {
+    const own = live.drinks.filter((d) => d.player_id === me_id);
+    const last_soft = own.findIndex((d) => d.abv === 0);
+    return (last_soft === -1 ? own.length : last_soft) >= 3;
+  });
+
+  let loading = false;
+  let again = false;
+  async function reload() {
+    if (loading) {
+      again = true;
+      return;
+    }
+    loading = true;
+    try {
+      const before = me;
+      live = await api<RoomState>('GET', `/api/soba/${live.room.id}`);
+      if (me.level > before.level) level_up = { level: me.level, title: me.title };
+    } catch (error) {
+      if (error instanceof ApiError && error.status < 500) location.reload();
+    }
+    loading = false;
+    if (again) {
+      again = false;
+      await reload();
+    }
+  }
+
+  onMount(() => {
+    mode = (localStorage.getItem('tuga-nacin') as Mode | null) ?? 'auto';
+    const stop_queue = queue.start((xp) => (logged_xp += xp));
+    const stop_watch = watch(live.room.id, async (event) => {
+      await reload();
+      if (event.kind !== 'drink' || event.player_id !== me_id || event.logged_by === me_id) return;
+      const drink = live.drinks.find((d) => d.id === event.drink_id);
+      if (!drink) return;
+      toast.show(`${player(drink.logged_by)?.name ?? 'Nekdo'} zapisuje tebi: ${drink.emoji} ${drink.name}`, {
+        label: 'Ni res',
+        run: () => undo([drink.id]),
+      });
+    });
+    const clock = setInterval(() => now.setTime(Date.now()), 30_000);
+    return () => {
+      stop_queue();
+      stop_watch();
+      clearInterval(clock);
+    };
+  });
+
+  function set_mode(next: Mode) {
+    mode = next;
+    localStorage.setItem('tuga-nacin', next);
+  }
+
+  function open_sheet(players: string[] | null) {
+    sheet_for = players;
+    first_photo = null;
+    sheet_open = true;
+  }
+
+  function log(type: DrinkType, players: string[]) {
+    const ts = Date.now();
+    const drinks = players.map((player_id) => ({
+      id: crypto.randomUUID?.() ?? fallback_id(),
+      room_id: live.room.id,
+      player_id,
+      type_id: type.id,
+      name: type.name,
+      emoji: type.emoji,
+      ts,
+      photo: first_photo ?? undefined,
+    }));
+    navigator.vibrate?.(60);
+    logged = drinks;
+    logged_xp = 0;
+    sheet_open = false;
+    logged_open = true;
+    queue.add(drinks);
+  }
+
+  /** randomUUID needs HTTPS, and a home server on the local network may not have it. */
+  function fallback_id() {
+    const hex = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+
+  async function undo(ids: string[]) {
+    logged_open = false;
+    try {
+      await queue.undo(ids);
+      toast.show('Izbrisano.');
+    } catch (error) {
+      toast.show(message_of(error));
+    }
+    await reload();
+  }
+
+  async function take_photo(event: Event & { currentTarget: HTMLInputElement }) {
+    const file = event.currentTarget.files?.[0];
+    if (!file) return;
+    try {
+      queue.add_photo(logged, await shrink(file));
+      logged_open = false;
+      toast.show('Slika je dodana.');
+    } catch {
+      toast.show('Te slike ne znam odpreti.');
+    }
+  }
+
+  const time = (ts: number) => new Date(ts).toLocaleTimeString('sl-SI', { hour: '2-digit', minute: '2-digit' });
+  const can_undo = (d: { player_id: string; logged_by: string }) =>
+    d.player_id === me_id || d.logged_by === me_id || live.room.host_id === me_id;
+  let asking = $state<string | null>(null);
+</script>
+
+<div class="party stage-{stage}">
+  <header>
+    <a class="square" href="/" aria-label="Na začetek">←</a>
+    <h1>{live.room.title}</h1>
+    <button class="square" aria-label="Povabi in nastavitve" onclick={() => (menu_open = true)}>☰</button>
+  </header>
+
+  <main>
+    <div class="tabs" role="group" aria-label="Lestvica po">
+      {#each TABS as { id, label } (id)}
+        <button aria-pressed={tab === id} onclick={() => (tab = id)}>{label}</button>
+      {/each}
+    </div>
+
+    <ol class="board">
+      {#each ranked as p, i (p.id)}
+        <li class={{ me: p.id === me_id }} animate:flip={{ duration: 400 }}>
+          <span class="rank">{i + 1}</span>
+          <span class="emoji">{p.emoji}</span>
+          <span class="name">{p.name}<small>LVL {p.level}</small></span>
+          <span class="value">{fmt(p[tab])}</span>
+          <span class={['bar', { soft: tab === 'soft', xp: tab === 'room_xp' }]}><i style:width="{(p[tab] / top_value) * 100}%"></i></span>
+        </li>
+      {/each}
+    </ol>
+    {#if live.players.length === 1}
+      <button class="btn outline" onclick={() => (menu_open = true)}>Povabi prijatelje</button>
+    {/if}
+
+    <h2>Dogajanje</h2>
+    {#if live.drinks.length === 0 && waiting.length === 0}
+      <p class="dim">Še vsi trezni. Prva pijača prinese 20 XP za prihod.</p>
+    {/if}
+    <ul class="feed">
+      {#each waiting as d (d.id)}
+        <li>
+          <span class="emoji">{d.emoji}</span>
+          <span class="name">{player(d.player_id)?.name}: {d.name}<small>Čaka na signal</small></span>
+          <button class="undo" onclick={() => undo([d.id])}>Izbriši</button>
+        </li>
+      {/each}
+      {#each live.drinks as d (d.id)}
+        <li>
+          {#if d.photo}
+            <button class="thumb" aria-label="Povečaj sliko" onclick={() => (photo_view = d.photo)}>
+              <img src="/slika/{d.photo}" alt="" loading="lazy" />
+            </button>
+          {:else}
+            <span class="emoji">{d.emoji}</span>
+          {/if}
+          <span class="name">
+            {player(d.player_id)?.name ?? 'Nekdo'}: {d.name}
+            <small>{time(d.ts)}{d.logged_by === d.player_id ? '' : `, zapis: ${player(d.logged_by)?.name ?? 'prijatelj'}`}</small>
+          </span>
+          {#if can_undo(d)}
+            {#if asking === d.id}
+              <button class="undo sure" onclick={() => { asking = null; undo([d.id]); }}>Res?</button>
+            {:else}
+              <button class="undo" onclick={() => (asking = d.id)}>Izbriši</button>
+            {/if}
+          {/if}
+        </li>
+      {/each}
+    </ul>
+  </main>
+
+  <footer>
+    <div class="hud">
+      <div><b>{fmt(me.units)}</b><span>Enote</span></div>
+      <div><b>{me.drinks}</b><span>Pijače</span></div>
+      <Face {mood} size="3.8rem" />
+      <div class={{ thirsty }}><b>{me.soft}</b><span>{thirsty ? 'Voda!' : 'Voda'}</span></div>
+      <div class="lvl"><b>{me.level}</b><span>Level</span></div>
+    </div>
+    <div class="actions">
+      <button class="btn" onclick={() => open_sheet([me_id])}>Zame</button>
+      <button class="btn outline" onclick={() => open_sheet(null)}>Za prijatelja</button>
+    </div>
+    {#if stage === 2}
+      <button class="btn danger sos" onclick={() => (help_open = true)}>Nekdo ni v redu</button>
+    {/if}
+  </footer>
+</div>
+
+<DrinkSheet
+  bind:open={sheet_open}
+  bind:photo={first_photo}
+  preset={sheet_for}
+  players={live.players}
+  drinks={live.drinks}
+  types={live.types}
+  room_id={live.room.id}
+  {me_id}
+  {stage}
+  {thirsty}
+  onlog={log}
+/>
+
+<Dialog bind:open={logged_open} title="Zapisano!" close="V redu" primary_close>
+  {#if logged.length}
+    <div class="logged">
+      <span class="huge">{logged[0].emoji}</span>
+      <p class="what">{logged[0].name}</p>
+      <p>{logged.map((d) => (d.player_id === me_id ? 'Ti' : player(d.player_id)?.name)).join(', ')}</p>
+      {#if logged_xp > 0}<p class="gain">+{logged_xp} XP</p>{/if}
+    </div>
+    {#if !logged[0].photo}
+      <label class="btn outline">
+        📷 Dodaj sliko
+        <input class="file" type="file" accept="image/*" capture="environment" onchange={take_photo} />
+      </label>
+    {/if}
+    <button class="btn quiet" onclick={() => undo(logged.map((d) => d.id))}>Razveljavi</button>
+  {/if}
+</Dialog>
+
+<Dialog bind:open={() => level_open, (open) => { if (!open) level_up = null; }} title={level_up?.level === 100 ? 'Pitje boss!' : 'Nov level!'} close="Nazdravje">
+  {#if level_up}
+    <div class="logged">
+      <Face mood={1} size="11rem" />
+      <p class="gain big">{level_up.level}</p>
+      <p class="what">{level_up.title}</p>
+    </div>
+  {/if}
+</Dialog>
+
+<Dialog bind:open={() => photo_view !== null, (open) => { if (!open) photo_view = null; }} title="Slika">
+  <img class="full" src="/slika/{photo_view}" alt="Pijača" />
+</Dialog>
+
+<Menu bind:open={menu_open} state={live} {me_id} {mode} onmode={set_mode} onhelp={() => { menu_open = false; help_open = true; }} />
+<Help bind:open={help_open} />
+
+<style>
+  .party {
+    max-width: 34rem;
+    min-height: 100dvh;
+    margin: 0 auto;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+  }
+  header {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 0.75rem;
+    padding: calc(0.75rem + env(safe-area-inset-top)) 1rem 0.75rem;
+  }
+  header h1 {
+    font-size: 1.1rem;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+  .square {
+    display: grid;
+    place-items: center;
+    width: 3.4rem;
+    height: 3.4rem;
+    border: 0;
+    border-radius: 1rem;
+    background: var(--panel-2);
+    color: var(--foam);
+    font-size: 1.7rem;
+    text-decoration: none;
+  }
+  main {
+    padding: 0 1rem 1.5rem;
+    display: grid;
+    gap: 1rem;
+    align-content: start;
+  }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.4rem;
+  }
+  .tabs button {
+    min-height: 3.2rem;
+    padding: 0;
+    border: 0;
+    border-bottom: 5px solid var(--line);
+    background: none;
+    font-weight: 700;
+    color: var(--dim);
+  }
+  .tabs button[aria-pressed='true'] {
+    border-color: var(--beer);
+    color: var(--foam);
+  }
+
+  .board,
+  .feed {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .board li {
+    display: grid;
+    grid-template-columns: 1.6rem auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.3rem 0.7rem;
+    padding: 0.5rem 0.8rem 0.6rem;
+    border-radius: 1rem;
+    background: var(--panel);
+  }
+  .board .me {
+    background: var(--panel-2);
+    box-shadow: inset 0 0 0 3px var(--beer);
+  }
+  .board .name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.6rem;
+  }
+  .rank {
+    font: 400 1.4rem/1 var(--display);
+    color: var(--dim);
+  }
+  .board li:first-child .rank {
+    color: var(--beer);
+  }
+  .emoji {
+    font-size: 1.8rem;
+    line-height: 1.1;
+  }
+  .name {
+    font-weight: 750;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .name small {
+    display: block;
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--dim);
+  }
+  .value {
+    font: 400 1.8rem/1 var(--display);
+  }
+  .bar {
+    grid-column: 1 / -1;
+    height: 0.5rem;
+    border-radius: 0.25rem;
+    background: var(--bg);
+    overflow: hidden;
+  }
+  .bar i {
+    display: block;
+    height: 100%;
+    background: var(--beer);
+    transition: width 0.5s;
+  }
+  .bar.soft i {
+    background: var(--water);
+  }
+  .bar.xp i {
+    background: var(--xp);
+  }
+
+  .feed li {
+    display: grid;
+    grid-template-columns: 3.6rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.7rem;
+    min-height: 4rem;
+  }
+  .feed .emoji {
+    text-align: center;
+  }
+  .thumb {
+    width: 3.6rem;
+    height: 3.6rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0.8rem;
+    overflow: hidden;
+    background: var(--panel);
+  }
+  .thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .undo {
+    min-height: 3.2rem;
+    padding: 0 0.9rem;
+    border: 0;
+    border-radius: 0.8rem;
+    background: var(--panel);
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+  .undo.sure {
+    background: var(--doom);
+    color: var(--bg);
+  }
+
+  footer {
+    position: sticky;
+    bottom: 0;
+    padding: 0 0 calc(0.8rem + env(safe-area-inset-bottom));
+    background: var(--bg);
+  }
+  .hud {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto 1fr 1fr;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.35rem 0.4rem;
+    border-block: 4px solid var(--line);
+    background: var(--panel-2);
+  }
+  .hud div {
+    display: grid;
+    justify-items: center;
+    padding: 0.3rem 0;
+    border-radius: 0.6rem;
+  }
+  .hud b {
+    font: 400 1.5rem/1.1 var(--display);
+    color: var(--doom);
+  }
+  .hud .lvl b {
+    color: var(--xp);
+  }
+  .hud span {
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .hud .thirsty {
+    background: var(--water);
+    color: var(--bg);
+  }
+  .hud .thirsty b {
+    color: var(--bg);
+  }
+  .actions {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 1rem;
+    padding: 0.8rem 1rem 0;
+  }
+  .actions .btn {
+    min-height: 5rem;
+  }
+  .actions .btn:first-child {
+    font: 400 1.7rem/1 var(--display);
+  }
+  .sos {
+    width: calc(100% - 2rem);
+    min-height: 3.4rem;
+    margin: 0.7rem 1rem 0;
+    font-size: 1.15rem;
+  }
+
+  .logged {
+    display: grid;
+    justify-items: center;
+    gap: 0.4rem;
+    padding: 1rem 0;
+    text-align: center;
+    font-size: 1.3rem;
+  }
+  .huge {
+    font-size: 6rem;
+    line-height: 1.1;
+  }
+  .what {
+    font: 400 1.9rem/1.1 var(--display);
+  }
+  .gain {
+    font: 400 2rem/1.1 var(--display);
+    color: var(--xp);
+  }
+  .gain.big {
+    font-size: 6rem;
+  }
+  .file {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+  .full {
+    width: 100%;
+    border-radius: 1rem;
+  }
+</style>

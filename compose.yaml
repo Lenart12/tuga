@@ -1,0 +1,18 @@
+services:
+  tuga:
+    image: localhost:7151/x/tuga:latest
+    restart: unless-stopped
+    init: true
+    environment:
+      ORIGIN: https://tuga.wgn.si
+    networks:
+      - caddy_services
+    volumes:
+      - tuga_data:/data
+
+networks:
+  caddy_services:
+    external: true
+
+volumes:
+  tuga_data:

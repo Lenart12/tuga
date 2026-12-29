@@ -1,0 +1,61 @@
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import fs from 'node:fs';
+import path from 'node:path';
+
+export const DATA_DIR = process.env.DATA_DIR ?? 'data';
+export const PHOTO_DIR = path.join(DATA_DIR, 'slike');
+fs.mkdirSync(PHOTO_DIR, { recursive: true });
+
+const db = new DatabaseSync(path.join(DATA_DIR, 'tuga.db'));
+db.exec(`
+  PRAGMA journal_mode = WAL;
+  PRAGMA busy_timeout = 3000;
+
+  CREATE TABLE IF NOT EXISTS players (
+    id TEXT PRIMARY KEY, name TEXT NOT NULL, emoji TEXT NOT NULL,
+    email TEXT UNIQUE, is_guest INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS rooms (
+    id TEXT PRIMARY KEY, title TEXT NOT NULL, host_id TEXT NOT NULL,
+    tv_code TEXT NOT NULL UNIQUE, tv_photos INTEGER NOT NULL DEFAULT 1, created INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS members (
+    room_id TEXT NOT NULL, player_id TEXT NOT NULL, joined INTEGER NOT NULL,
+    PRIMARY KEY (room_id, player_id)
+  );
+  CREATE INDEX IF NOT EXISTS members_player ON members (player_id);
+  CREATE TABLE IF NOT EXISTS drink_types (
+    id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, name TEXT NOT NULL, emoji TEXT NOT NULL,
+    category TEXT NOT NULL, ml REAL NOT NULL, abv REAL NOT NULL, deleted INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX IF NOT EXISTS drink_types_owner ON drink_types (owner_id);
+  CREATE TABLE IF NOT EXISTS drinks (
+    id TEXT PRIMARY KEY, room_id TEXT NOT NULL, player_id TEXT NOT NULL, logged_by TEXT NOT NULL,
+    name TEXT NOT NULL, emoji TEXT NOT NULL, category TEXT NOT NULL, ml REAL NOT NULL, abv REAL NOT NULL,
+    photo TEXT, ts INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX IF NOT EXISTS drinks_room ON drinks (room_id, ts);
+  CREATE INDEX IF NOT EXISTS drinks_player ON drinks (player_id);
+  CREATE INDEX IF NOT EXISTS drinks_logged ON drinks (logged_by);
+  CREATE INDEX IF NOT EXISTS drinks_photo ON drinks (photo);
+  CREATE TABLE IF NOT EXISTS pins (
+    email TEXT PRIMARY KEY, hash TEXT NOT NULL, expires INTEGER NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0, sent INTEGER NOT NULL
+  );
+`);
+
+export const all = <T>(sql: string, ...args: SQLInputValue[]) => db.prepare(sql).all(...args) as T[];
+export const get = <T>(sql: string, ...args: SQLInputValue[]) => db.prepare(sql).get(...args) as T | undefined;
+export const run = (sql: string, ...args: SQLInputValue[]) => db.prepare(sql).run(...args);
+
+export function transaction<T>(work: () => T): T {
+  db.exec('BEGIN');
+  try {
+    const result = work();
+    db.exec('COMMIT');
+    return result;
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}

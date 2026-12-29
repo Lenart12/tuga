@@ -1,0 +1,71 @@
+<script lang="ts">
+  import type { Snippet } from 'svelte';
+
+  let { open = $bindable(), title, close = 'Nazaj', primary_close = false, children, footer }: {
+    open: boolean;
+    title: string;
+    close?: string;
+    primary_close?: boolean;
+    children: Snippet;
+    /** Stays visible above the close button. */
+    footer?: Snippet;
+  } = $props();
+
+  let dialog: HTMLDialogElement;
+
+  $effect(() => {
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  });
+</script>
+
+<dialog bind:this={dialog} onclose={() => (open = false)} aria-label={title}>
+  {#if open}
+    <div class="inner">
+      <h1>{title}</h1>
+      <div class="body">{@render children()}</div>
+      <div class="bottom">
+        {@render footer?.()}
+        <button class={['btn', { quiet: !primary_close }]} onclick={() => (open = false)}>{close}</button>
+      </div>
+    </div>
+  {/if}
+</dialog>
+
+<style>
+  dialog {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--bg);
+    color: var(--foam);
+    overscroll-behavior: contain;
+  }
+  .inner {
+    max-width: 34rem;
+    min-height: 100%;
+    margin: 0 auto;
+    padding: 1.2rem 1rem 0;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 1rem;
+  }
+  .body {
+    display: grid;
+    gap: 1rem;
+    align-content: start;
+  }
+  .bottom {
+    position: sticky;
+    bottom: 0;
+    display: grid;
+    gap: 0.9rem;
+    margin: 0 -1rem;
+    padding: 0.8rem 1rem calc(1rem + env(safe-area-inset-bottom));
+    background: var(--bg);
+  }
+</style>

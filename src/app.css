@@ -1,0 +1,184 @@
+:root {
+  --bg: #17100c;
+  --panel: #261a13;
+  --panel-2: #35251b;
+  --line: #5a4030;
+  --foam: #fff1d0;
+  --dim: #cdb594;
+  --beer: #ffb000;
+  --doom: #ff5a3c;
+  --water: #5cc8ff;
+  --xp: #a6dc52;
+  --display: 'Bungee', 'Arial Black', sans-serif;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+  color: var(--foam);
+  font: 500 1.2rem/1.4 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+body,
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  font-weight: 400;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: 2rem;
+}
+
+h2 {
+  font-size: 1.4rem;
+}
+
+a {
+  color: var(--beer);
+}
+
+button,
+input,
+label,
+a {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 4px solid var(--water);
+  outline-offset: 3px;
+}
+
+.page {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 1rem 1rem calc(2rem + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 1.25rem;
+}
+
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 4rem;
+  padding: 0.6rem 1.2rem;
+  border: 3px solid transparent;
+  border-radius: 1rem;
+  background: var(--beer);
+  color: var(--bg);
+  font-size: 1.3rem;
+  font-weight: 750;
+  line-height: 1.15;
+  text-align: center;
+  text-decoration: none;
+  user-select: none;
+}
+
+.btn:active {
+  transform: translateY(3px);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+}
+
+.btn.outline {
+  background: var(--bg);
+  border-color: var(--foam);
+  color: var(--foam);
+}
+
+.btn.water {
+  background: var(--water);
+}
+
+.btn.danger {
+  background: var(--doom);
+}
+
+.btn.quiet {
+  background: var(--panel-2);
+  color: var(--foam);
+}
+
+.panel {
+  background: var(--panel);
+  border-radius: 1rem;
+  padding: 1rem;
+}
+
+.dim {
+  color: var(--dim);
+}
+
+.field {
+  display: grid;
+  gap: 0.4rem;
+  font-weight: 700;
+}
+
+.field input {
+  width: 100%;
+  min-height: 4rem;
+  padding: 0 1rem;
+  border: 3px solid var(--line);
+  border-radius: 1rem;
+  background: var(--bg);
+  color: var(--foam);
+  font: inherit;
+  font-size: 1.4rem;
+}
+
+.error {
+  color: #ff9a85;
+  font-weight: 700;
+}
+
+.stack {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

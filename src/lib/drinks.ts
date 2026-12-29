@@ -1,0 +1,109 @@
+export type Category = 'pivo' | 'vino' | 'kratko' | 'mesano' | 'brez';
+
+export interface DrinkType {
+  id: string;
+  name: string;
+  emoji: string;
+  category: Category;
+  ml: number;
+  abv: number;
+  owners?: string[];
+}
+
+export interface Drink {
+  id: string;
+  room_id: string;
+  player_id: string;
+  logged_by: string;
+  name: string;
+  emoji: string;
+  category: Category;
+  ml: number;
+  abv: number;
+  photo: string | null;
+  ts: number;
+}
+
+export const CATEGORIES: Record<Category, { label: string; emoji: string }> = {
+  pivo: { label: 'Pivo', emoji: '🍺' },
+  vino: { label: 'Vino', emoji: '🍷' },
+  kratko: { label: 'Kratko', emoji: '🥃' },
+  mesano: { label: 'Mešano', emoji: '🍹' },
+  brez: { label: 'Brez alkohola', emoji: '💧' },
+};
+
+const t = (id: string, emoji: string, name: string, category: Category, ml: number, abv: number): DrinkType => ({
+  id: `d:${id}`,
+  emoji,
+  name,
+  category,
+  ml,
+  abv,
+});
+
+export const WATER = t('voda', '💧', 'Voda', 'brez', 250, 0);
+
+// The first entries are what a player with no history sees.
+export const DEFAULT_TYPES: DrinkType[] = [
+  t('pivo05', '🍺', 'Veliko pivo', 'pivo', 500, 4.9),
+  t('spricer', '🥂', 'Špricer', 'vino', 200, 6),
+  t('zganje', '🥃', 'Šnops', 'kratko', 30, 40),
+  t('gintonik', '🍸', 'Gin tonik', 'mesano', 250, 6.4),
+  t('belo', '🍾', 'Belo vino', 'vino', 100, 12),
+  t('pivo03', '🍻', 'Malo pivo', 'pivo', 330, 4.9),
+  t('rdece', '🍷', 'Rdeče vino', 'vino', 100, 12.5),
+  t('radler', '🍋', 'Radler', 'pivo', 500, 2),
+  t('penina', '🎉', 'Penina', 'vino', 100, 11.5),
+  t('bambus', '🐼', 'Bambus', 'vino', 200, 6),
+  t('kuhano', '🔥', 'Kuhano vino', 'vino', 200, 9),
+  t('cider', '🍏', 'Cider', 'pivo', 330, 4.5),
+  t('vodka', '🧊', 'Vodka', 'kratko', 30, 40),
+  t('tekila', '🌵', 'Tekila', 'kratko', 30, 38),
+  t('jager', '🦌', 'Jägermeister', 'kratko', 30, 35),
+  t('borovnicke', '🫐', 'Borovničke', 'kratko', 30, 25),
+  t('pelinkovec', '🌿', 'Pelinkovec', 'kratko', 30, 28),
+  t('aperol', '🍊', 'Aperol spritz', 'mesano', 200, 8),
+  t('cubalibre', '🥤', 'Cuba libre', 'mesano', 250, 6.4),
+  t('vodkajuice', '🧃', 'Vodka juice', 'mesano', 250, 6.4),
+  t('koktajl', '🍹', 'Koktajl', 'mesano', 200, 12),
+  WATER,
+  t('sok', '🍎', 'Sok ali gazirano', 'brez', 300, 0),
+  t('kava', '☕', 'Kava', 'brez', 50, 0),
+  t('pivo00', '🌾', 'Pivo brez', 'brez', 500, 0),
+];
+
+/** NIJZ: one unit is 10 g of pure alcohol. */
+export const units_of = (d: { ml: number; abv: number }) => (d.ml * (d.abv / 100) * 0.789) / 10;
+
+export const normalize = (name: string) =>
+  name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** Defaults plus everyone's personal list. The same drink on several lists shows up once. */
+export function merge_types(personal: (DrinkType & { owner_id: string })[]): DrinkType[] {
+  const key = (d: DrinkType) => `${normalize(d.name)}|${d.ml}|${d.abv}`;
+  const merged = new Map<string, DrinkType>(DEFAULT_TYPES.map((d) => [key(d), d]));
+  for (const { owner_id, ...type } of personal) {
+    const existing = merged.get(key(type));
+    if (existing === undefined) merged.set(key(type), { ...type, owners: [owner_id] });
+    else if (existing.owners) existing.owners.push(owner_id);
+  }
+  return [...merged.values()];
+}
+
+const number_format = new Intl.NumberFormat('sl-SI', { maximumFractionDigits: 1 });
+export const fmt = (n: number) => number_format.format(n);
+
+export const fmt_volume = (ml: number) => (ml >= 100 ? `${fmt(ml / 100)} dl` : `${fmt(ml / 10)} cl`);
+
+/** Slovenian plural: 1 pijača, 2 pijači, 3 pijače, 5 pijač. */
+export function plural(n: number, one: string, two: string, few: string, many: string) {
+  if (!Number.isInteger(n)) return few;
+  const r = Math.abs(n) % 100;
+  return r === 1 ? one : r === 2 ? two : r === 3 || r === 4 ? few : many;
+}
+export const count_drinks = (n: number) => `${n} ${plural(n, 'pijača', 'pijači', 'pijače', 'pijač')}`;

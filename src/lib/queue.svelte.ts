@@ -1,0 +1,108 @@
+import { api, ApiError } from './api.ts';
+import { toast } from './toast.svelte.ts';
+
+export interface Pending {
+  id: string;
+  room_id: string;
+  player_id: string;
+  type_id: string;
+  name: string;
+  emoji: string;
+  ts: number;
+  photo?: string;
+  /** The drink is on the server, only the photo is still waiting. */
+  sent?: boolean;
+}
+
+const KEY = 'tuga-vrsta';
+const RETRY = 5_000;
+
+let items = $state.raw<Pending[]>([]);
+let busy = false;
+let retry: ReturnType<typeof setTimeout> | undefined;
+let on_xp: ((xp: number) => void) | undefined;
+
+function store(next: Pending[]) {
+  items = next;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(next));
+  } catch {
+    // Photos can fill the storage. The drinks themselves matter more.
+    localStorage.setItem(KEY, JSON.stringify(next.map(({ photo: _, ...item }) => item)));
+  }
+}
+const patch = (id: string, change: Partial<Pending>) => store(items.map((i) => (i.id === id ? { ...i, ...change } : i)));
+const remove = (id: string) => store(items.filter((i) => i.id !== id));
+
+const to_blob = async (data_url: string) => (await fetch(data_url)).blob();
+
+/** One request at a time: first the drink, then its photo, then the item is done. */
+async function step(item: Pending) {
+  if (!item.sent) {
+    const { room_id, id, player_id, type_id, ts } = item;
+    const { xp } = await api<{ xp: number }>('POST', `/api/soba/${room_id}/pijaca`, { id, player_id, type_id, ts });
+    on_xp?.(xp);
+    const undone_meanwhile = !items.some((i) => i.id === id);
+    if (undone_meanwhile) await api('DELETE', `/api/pijaca/${id}`);
+    else patch(id, { sent: true });
+  } else if (item.photo) {
+    await api('POST', `/api/pijaca/${item.id}/slika`, await to_blob(item.photo));
+    if (items.find((i) => i.id === item.id)?.photo === item.photo) patch(item.id, { photo: undefined });
+  } else {
+    remove(item.id);
+  }
+}
+
+async function flush() {
+  if (busy) return;
+  busy = true;
+  clearTimeout(retry);
+  while (items.length > 0) {
+    const item = items[0];
+    try {
+      await step(item);
+    } catch (error) {
+      const refused = error instanceof ApiError && error.status < 500 && error.status !== 429;
+      if (!refused) {
+        retry = setTimeout(flush, RETRY);
+        break;
+      }
+      toast.show(error.message);
+      remove(item.id);
+    }
+  }
+  busy = false;
+}
+
+export const queue = {
+  get items() {
+    return items;
+  },
+  start(xp_listener: (xp: number) => void) {
+    on_xp = xp_listener;
+    items = JSON.parse(localStorage.getItem(KEY) ?? '[]');
+    flush();
+    window.addEventListener('online', flush);
+    return () => {
+      on_xp = undefined;
+      window.removeEventListener('online', flush);
+    };
+  },
+  add(drinks: Pending[]) {
+    store([...items, ...drinks]);
+    flush();
+  },
+  add_photo(drinks: Pending[], photo: string) {
+    const waiting = new Set(items.map((i) => i.id));
+    store([
+      ...items.map((i) => (drinks.some((d) => d.id === i.id) ? { ...i, photo } : i)),
+      ...drinks.filter((d) => !waiting.has(d.id)).map((d) => ({ ...d, photo, sent: true })),
+    ]);
+    flush();
+  },
+  async undo(ids: string[]) {
+    const unsent = new Set(items.filter((i) => !i.sent).map((i) => i.id));
+    store(items.filter((i) => !ids.includes(i.id)));
+    for (const id of ids) if (!unsent.has(id)) await api('DELETE', `/api/pijaca/${id}`);
+  },
+};
