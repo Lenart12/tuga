@@ -2,7 +2,7 @@
 
 Števec pijač za žurke. Kaj zna in zakaj je tak, piše v [PLAN.md](PLAN.md).
 
-Potrebuje Node 22.17 ali novejši.
+Potrebuje Node 22.17 ali novejši. Za stiskanje videov potrebuje še `ffmpeg`, brez njega ostanejo takšni, kot jih naloži telefon.
 
 ```bash
 npm install

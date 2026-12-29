@@ -63,7 +63,7 @@ XP se vedno izračuna iz zapisov, zato Razveljavi vzame tudi XP.
 - Brez ocene promilov: številka bi koga prepričala, da lahko vozi.
 - Kdor ti zapiše pijačo, tega ne naredi skrivaj: dobiš obvestilo z gumbom »Ni res«.
 - Slike vidijo člani sobe in projektor. Telefon jih pred pošiljanjem pomanjša, kar odstrani tudi lokacijo. Iz videa lokacijo izbriše strežnik.
-- Video ima največ 100 MB, vsi incidenti skupaj 10 GB, da ne zapolnijo diska. Mejo spremeniš v `src/lib/server/incidents.ts`.
+- Naložiš lahko video do 500 MB. Prevelike in neobičajne (npr. 4K, HEVC, HDR) strežnik stisne na 720p H.264, enega naenkrat in z najnižjo prioriteto. Shranjen ima največ 100 MB, vsi incidenti skupaj 10 GB, da ne zapolnijo diska. Mejo spremeniš v `src/lib/server/incidents.ts`.
 
 ## Za kasneje
 

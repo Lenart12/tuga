@@ -13,7 +13,7 @@
     onsent: () => void;
   } = $props();
 
-  const MAX_MB = 100;
+  const MAX_MB = 500;
   /** Stays the same until the incident is published, so trying again never doubles it. */
   let id: string | undefined;
   let text = $state('');
@@ -51,12 +51,12 @@
     progress = 0;
     try {
       await api('POST', `/api/soba/${room_id}/incident`, { id, text, has_media: media !== null });
-      if (media) await upload(`/api/incident/${id}/posnetek`, media.blob, (share) => (progress = share));
+      const { processing } = !media ? { processing: false } : await upload(`/api/incident/${id}/posnetek`, media.blob, (share) => (progress = share));
       id = undefined;
       text = '';
       set_media(null);
       open = false;
-      toast.show('Incident je objavljen.');
+      toast.show(processing ? 'Video se še stiska. Objavil se bo sam, to okno lahko zapreš.' : 'Incident je objavljen.');
       onsent();
     } catch (error) {
       toast.show(message_of(error));

@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { error } from '@sveltejs/kit';
 import { DEFAULT_TYPES, merge_types, units_of, type Drink, type DrinkType } from '../drinks.ts';
 import { all, get, run } from './db.ts';
-import { incidents_of_room } from './incidents.ts';
+import { incidents_of_room, processing_in_room } from './incidents.ts';
 import { drinks_of_room, is_on_shift, mixes_of, plain, player_card, type Player } from './players.ts';
 
 export interface Room {
@@ -126,6 +126,7 @@ export function room_state(room: Room) {
     players: room_players(room.id, drinks),
     drinks: drinks.slice(0, 200),
     incidents: incidents_of_room(room.id, 100),
+    processing: processing_in_room(room.id),
     types: room_types(room.id),
   };
 }

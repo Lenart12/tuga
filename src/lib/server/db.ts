@@ -61,8 +61,14 @@ db.exec(`
     attempts INTEGER NOT NULL DEFAULT 0, sent INTEGER NOT NULL
   );
 `);
-const has_mix = db.prepare('PRAGMA table_info(drinks)').all().some((column) => column.name === 'mix');
-if (!has_mix) db.exec('ALTER TABLE drinks ADD COLUMN mix TEXT');
+function add_column(table: string, name: string, type: string) {
+  const exists = db.prepare(`PRAGMA table_info(${table})`).all().some((column) => column.name === name);
+  if (!exists) db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${type}`);
+}
+add_column('drinks', 'mix', 'TEXT');
+// The uploaded video while it waits to be compressed, and how many times that was started.
+add_column('incidents', 'raw', 'TEXT');
+add_column('incidents', 'raw_tries', 'INTEGER NOT NULL DEFAULT 0');
 
 export const all = <T>(sql: string, ...args: SQLInputValue[]) => db.prepare(sql).all(...args) as T[];
 export const get = <T>(sql: string, ...args: SQLInputValue[]) => db.prepare(sql).get(...args) as T | undefined;

@@ -13,6 +13,8 @@ export interface Incident {
 }
 
 export const MAX_MEDIA = 100 * 1024 ** 2;
+/** What a phone may send. Bigger or unusual videos are compressed before they are published. */
+export const MAX_UPLOAD = 500 * 1024 ** 2;
 /** The disk is shared with other services, so incidents may never fill it. */
 export const MAX_TOTAL = 10 * 1024 ** 3;
 
@@ -23,6 +25,15 @@ export const incidents_of_room = (room_id: string, limit: number) =>
        WHERE room_id = ? AND deleted = 0 AND ts > 0 ORDER BY ts DESC LIMIT ?`,
       room_id,
       limit
+    )
+  );
+
+/** Videos that are still being compressed. */
+export const processing_in_room = (room_id: string) =>
+  plain(
+    all<Pick<Incident, 'id' | 'player_id'>>(
+      'SELECT id, player_id FROM incidents WHERE room_id = ? AND raw IS NOT NULL AND ts = 0 AND deleted = 0 ORDER BY rowid',
+      room_id
     )
   );
 

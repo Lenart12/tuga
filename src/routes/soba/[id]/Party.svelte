@@ -66,6 +66,8 @@
     ].sort((a, b) => b.ts - a.ts)
   );
 
+  const compressing = $derived(live.processing.filter((i) => i.player_id === me_id));
+
   let loading = false;
   let again = false;
   async function reload() {
@@ -209,10 +211,17 @@
     {/if}
 
     <h2>Dogajanje</h2>
-    {#if feed.length === 0 && waiting.length === 0}
+    {#if feed.length === 0 && waiting.length === 0 && compressing.length === 0}
       <p class="dim">Še vsi trezni. Prva pijača prinese 20 XP za prihod.</p>
     {/if}
     <ul class="feed">
+      {#each compressing as { id } (id)}
+        <li>
+          <span class="emoji">🎬</span>
+          <span class="name">Tvoj video se stiska<small>Objavil se bo sam</small></span>
+          <button class="undo" onclick={() => remove_incident(id)}>Izbriši</button>
+        </li>
+      {/each}
       {#each waiting as d (d.id)}
         <li>
           <span class="emoji">{d.emoji}</span>
