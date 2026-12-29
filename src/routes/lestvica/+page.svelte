@@ -8,7 +8,7 @@
     { id: 'xp', label: 'Level' },
     { id: 'parties', label: 'Žurke' },
     { id: 'units', label: 'Enote' },
-    { id: 'soft', label: 'Voda' },
+    { id: 'drinks', label: 'Pijače' },
   ] as const;
   let tab = $state<(typeof TABS)[number]['id']>('xp');
   const ranked = $derived([...data.people].sort((a, b) => b[tab] - a[tab] || a.name.localeCompare(b.name, 'sl')));

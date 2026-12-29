@@ -74,6 +74,7 @@ export function merge_players(from: string, to: string) {
   transaction(() => {
     run('UPDATE drinks SET player_id = ? WHERE player_id = ?', to, from);
     run('UPDATE drinks SET logged_by = ? WHERE logged_by = ?', to, from);
+    run('UPDATE incidents SET player_id = ? WHERE player_id = ?', to, from);
     run('UPDATE drink_types SET owner_id = ? WHERE owner_id = ?', to, from);
     run('UPDATE rooms SET host_id = ? WHERE host_id = ?', to, from);
     run('INSERT OR IGNORE INTO members SELECT room_id, ?, joined FROM members WHERE player_id = ?', to, from);

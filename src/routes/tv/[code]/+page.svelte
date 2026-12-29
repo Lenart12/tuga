@@ -13,17 +13,26 @@
 
   const BOARDS = [
     { id: 'units', label: 'Enote', seconds: 24 },
-    { id: 'soft', label: 'Pivci vode', seconds: 10 },
+    { id: 'drinks', label: 'Pijače', seconds: 10 },
     { id: 'room_xp', label: 'XP nocoj', seconds: 10 },
   ] as const;
   const ROWS = 8;
   const BANNER_MS = 6_000;
+  const INCIDENT_MS = 12_000;
+  const VIDEO_MS = 45_000;
+
+  interface Banner {
+    emoji: string;
+    title: string;
+    text: string;
+    incident?: TvState['incidents'][number];
+  }
 
   // svelte-ignore state_referenced_locally
   let live = $state.raw<TvState>(data.state);
   let board_index = $state(0);
   let page_index = $state(0);
-  let banners = $state.raw<{ emoji: string; title: string; text: string }[]>([]);
+  let banners = $state.raw<Banner[]>([]);
   let qr = $state('');
   let address = $state('');
   let idle = $state(false);
@@ -38,12 +47,15 @@
   const top_value = $derived(Math.max(1e-9, ranked[0]?.[board.id] ?? 0));
   const last = $derived(live.drinks[0]);
   const person = (id?: string) => live.players.find((p) => p.id === id);
+  const banner = $derived(banners[0]);
+  const next_banner = () => (banners = banners.slice(1));
+  const is_video = (incident: Banner['incident']) => Boolean(incident?.media && incident.media_type?.startsWith('video'));
   const crowd_mood = $derived(
     [0.01, 2, 4, 7].filter((limit) => live.totals.units / Math.max(1, live.players.length) >= limit).length
   );
 
   function announce_changes(before: TvState, after: TvState) {
-    const news: typeof banners = [];
+    const news: Banner[] = [];
     for (const p of after.players) {
       const old = before.players.find((o) => o.id === p.id);
       if (old && p.level > old.level)
@@ -53,6 +65,9 @@
     const old_leader = sort(before, 'units')[0];
     if (leader && old_leader && old_leader.units > 0 && leader.id !== old_leader.id && leader.units > old_leader.units)
       news.push({ emoji: leader.emoji, title: 'Novo vodstvo', text: leader.name });
+    const seen = Math.max(0, ...before.incidents.map((i) => i.ts));
+    for (const incident of after.incidents.filter((i) => i.ts > seen).reverse())
+      news.push({ emoji: '🚨', title: 'Incident', text: `Poroča ${after.players.find((p) => p.id === incident.player_id)?.name ?? 'neznanec'}`, incident });
     banners = [...banners, ...news];
   }
 
@@ -66,8 +81,9 @@
   }
 
   $effect(() => {
-    if (banners.length === 0) return;
-    const timer = setTimeout(() => (banners = banners.slice(1)), BANNER_MS);
+    if (!banner) return;
+    const { incident } = banner;
+    const timer = setTimeout(next_banner, is_video(incident) ? VIDEO_MS : incident ? INCIDENT_MS : BANNER_MS);
     return () => clearTimeout(timer);
   });
 
@@ -156,20 +172,33 @@
     <div><b>{fmt(live.totals.units)}</b><span>Enot skupaj</span></div>
     <div><b>{live.totals.drinks}</b><span>Pijač</span></div>
     <Face mood={crowd_mood} size="7.5em" />
-    <div class="soft"><b>{live.totals.soft}</b><span>Vode in sokov</span></div>
     <div><b>{fmt(live.totals.litres)}</b><span>Litrov</span></div>
+    <div><b>{live.totals.incidents}</b><span>Incidentov</span></div>
   </footer>
 
   <button class="fullscreen" onclick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}>
     Celozaslonsko
   </button>
 
-  {#if banners[0]}
-    {#key banners[0]}
-      <div class="banner" role="status">
-        <span class="big">{banners[0].emoji}</span>
-        <p><strong>{banners[0].title}</strong>{banners[0].text}</p>
-      </div>
+  {#if banner}
+    {#key banner}
+      {#if banner.incident}
+        {const { media, text } = $derived(banner.incident)}
+        <div class={['news', { words: !media }]} role="status">
+          <header><strong>🚨 Izredna novica</strong><span>{banner.text}</span></header>
+          {#if media && is_video(banner.incident)}
+            <video src="/incident/{media}?tv={live.room.tv_code}" autoplay muted playsinline onended={next_banner} onerror={next_banner}></video>
+          {:else if media}
+            <img src="/incident/{media}?tv={live.room.tv_code}" alt="Incident" />
+          {/if}
+          {#if text}<p>{text}</p>{:else if !media}<p>Dokazi so na telefonih.</p>{/if}
+        </div>
+      {:else}
+        <div class="banner" role="status">
+          <span class="big">{banner.emoji}</span>
+          <p><strong>{banner.title}</strong>{banner.text}</p>
+        </div>
+      {/if}
     {/key}
   {/if}
 </main>
@@ -270,9 +299,6 @@
     background: var(--doom);
     transition: width 0.8s;
   }
-  .bar.soft i {
-    background: var(--water);
-  }
   .bar.room_xp i {
     background: var(--xp);
   }
@@ -351,9 +377,6 @@
     font: 400 3.6em/1.05 var(--display);
     color: var(--doom);
   }
-  footer .soft b {
-    color: var(--water);
-  }
   footer span {
     font-size: 1.6em;
     font-weight: 700;
@@ -400,6 +423,47 @@
   .banner strong {
     display: block;
     font: 400 2.6em/1 var(--display);
+  }
+  .news {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    animation: arrive 0.5s cubic-bezier(0.2, 1.3, 0.4, 1);
+  }
+  .news header {
+    align-items: center;
+    padding: 1em 2.4em;
+    background: var(--doom);
+    color: var(--bg);
+  }
+  .news strong {
+    font: 400 4em/1 var(--display);
+  }
+  .news header span {
+    font-size: 2.4em;
+    font-weight: 800;
+  }
+  .news img,
+  .news video {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    object-fit: contain;
+  }
+  .news p {
+    padding: 0.5em 1.2em 0.6em;
+    font-size: 2.8em;
+    font-weight: 800;
+    line-height: 1.2;
+    text-align: center;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  .news.words p {
+    margin: auto;
+    font-size: 5em;
   }
   @keyframes arrive {
     from {

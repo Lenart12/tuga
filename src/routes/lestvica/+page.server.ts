@@ -20,7 +20,7 @@ export function load({ locals }: PageServerLoadEvent) {
       return {
         ...card,
         units: drinks.reduce((sum, d) => sum + units_of(d), 0),
-        soft: drinks.filter((d) => d.abv === 0).length,
+        drinks: drinks.length,
         parties: new Set(drinks.map((d) => d.room_id)).size,
       };
     }),

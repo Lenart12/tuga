@@ -10,7 +10,7 @@
   const MONTHS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
   const MONTH_NAMES = ['januar', 'februar', 'marec', 'april', 'maj', 'junij', 'julij', 'avgust', 'september', 'oktober', 'november', 'december'];
 
-  type Slide = 'intro' | 'total' | 'top' | 'doom' | 'months' | 'people' | 'water' | 'photos' | 'persona' | 'end';
+  type Slide = 'intro' | 'total' | 'top' | 'doom' | 'months' | 'people' | 'photos' | 'persona' | 'end';
   const slides = $derived<Slide[]>(
     w
       ? [
@@ -20,7 +20,6 @@
           'doom',
           'months',
           ...(w.friend ? (['people'] as const) : []),
-          'water',
           ...(w.photos.length ? (['photos'] as const) : []),
           'persona',
           'end',
@@ -97,11 +96,6 @@
           <h1>{w.friend.name}</h1>
           <p>Skupnih žurk: {w.friend.rooms}.</p>
           {#if w.scribe}<p>Največ tvojih pijač je namesto tebe zapisal/a {w.scribe.emoji} <strong>{w.scribe.name}</strong> ({w.scribe.count}).</p>{/if}
-        {:else if slide === 'water'}
-          <p>Brez alkohola</p>
-          <p class="number">{w.soft}</p>
-          <h1>{w.soft === 0 ? 'Voda te pogreša' : w.soft * 2 >= w.alcohol ? 'Jetra se zahvaljujejo' : 'Nekaj je tudi to'}</h1>
-          <p>{w.soft === 0 ? 'Za novo leto: ena voda na žurko.' : `Na eno brezalkoholno pride ${fmt(w.alcohol / w.soft)} z alkoholom.`}</p>
         {:else if slide === 'photos'}
           <h1>Dokazi</h1>
           <div class="photos">{#each w.photos as photo (photo)}<img src="/slika/{photo}" alt="" />{/each}</div>
@@ -176,9 +170,6 @@
   .top,
   .people {
     --back: var(--foam);
-  }
-  .water {
-    --back: var(--water);
   }
   .months,
   .photos,

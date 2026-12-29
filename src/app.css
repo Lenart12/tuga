@@ -152,7 +152,8 @@ button {
   font-weight: 700;
 }
 
-.field input {
+.field input,
+.field textarea {
   width: 100%;
   min-height: 4rem;
   padding: 0 1rem;
@@ -162,6 +163,11 @@ button {
   color: var(--foam);
   font: inherit;
   font-size: 1.4rem;
+}
+
+.field textarea {
+  padding: 0.7rem 1rem;
+  resize: vertical;
 }
 
 .error {

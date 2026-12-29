@@ -1,4 +1,4 @@
-import { count_drinks, fmt } from '#lib/drinks.ts';
+import { count_drinks, fmt, plural } from '#lib/drinks.ts';
 import type { Wrapped } from '#lib/wrapped.ts';
 
 const W = 1080;
@@ -30,7 +30,7 @@ export async function draw_card(w: Wrapped, me: { name: string; emoji: string; l
   const rows: [string, string][] = [
     [count_drinks(w.count), `število žurk: ${w.parties}`],
     [`${w.top[0].emoji} ${w.top[0].name}`, `najljubša pijača, ${w.top[0].count}×`],
-    [`${fmt(w.litres)} l`, `od tega ${w.soft}× brez alkohola`],
+    [`${fmt(w.litres)} l`, `in ${fmt(w.units)} ${plural(Math.round(w.units * 10) / 10, 'enota', 'enoti', 'enote', 'enot')} alkohola`],
     [`Level ${me.level}`, me.title],
   ];
   rows.forEach(([value, label], i) => {

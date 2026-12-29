@@ -56,13 +56,13 @@
     <h2>Kako dobiš XP</h2>
     <dl>
       <dt>Prihod na žurko</dt><dd>{XP_RULES.arrival}</dd>
-      <dt>Enota alkohola, do 6 na noč</dt><dd>{XP_RULES.per_unit}</dd>
-      <dt>Voda ali brezalkoholno, do 6 na noč</dt><dd>{XP_RULES.soft}</dd>
+      <dt>Enota alkohola</dt><dd>{XP_RULES.per_unit}</dd>
+      <dt>Voda ali brezalkoholno</dt><dd>{XP_RULES.soft}</dd>
       <dt>Pijača, ki je še nisi pil/a</dt><dd>{XP_RULES.new_drink}</dd>
       <dt>Slika</dt><dd>{XP_RULES.photo}</dd>
       <dt>Zapis za prijatelja</dt><dd>{XP_RULES.for_friend}</dd>
     </dl>
-    <p class="dim">Po šestih enotah alkohol ne prinaša več XP, voda pa še. Level nagrajuje, da se vračaš, ne da se uničiš.</p>
+    <p class="dim">XP na noč ni omejen. Tudi voda šteje.</p>
     <h2>Nazivi</h2>
     <dl>
       {#each TITLES as [level, title] (level)}

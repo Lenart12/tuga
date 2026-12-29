@@ -28,15 +28,16 @@ test('first beer: arrival + units + new drink', () => {
   assert.equal(compute_xp('ana', [drink('pivo05', 0)]).total, 20 + 19 + 15);
 });
 
-test('alcohol XP stops at 60 a night, water keeps counting', () => {
+test('XP has no nightly limit, for alcohol or water', () => {
   const beers = Array.from({ length: 10 }, (_, i) => drink('pivo05', i * 10));
-  assert.equal(compute_xp('ana', beers).total, 20 + 60 + 15);
-  assert.equal(compute_xp('ana', [...beers, drink('voda', 200)]).total, 20 + 60 + 15 + 10 + 15);
+  assert.equal(compute_xp('ana', beers).total, 20 + 10 * 19 + 15);
+  const waters = Array.from({ length: 10 }, (_, i) => drink('voda', 200 + i));
+  assert.equal(compute_xp('ana', [...beers, ...waters]).total, 20 + 10 * 19 + 15 + 10 * 10 + 15);
 });
 
-test('opening more rooms in one night does not reset the caps', () => {
+test('opening more rooms in one night gives the arrival XP once', () => {
   const beers = Array.from({ length: 10 }, (_, i) => drink('pivo05', i, { room_id: `r${i}` }));
-  assert.equal(compute_xp('ana', beers).total, 95);
+  assert.equal(compute_xp('ana', beers).total, 20 + 10 * 19 + 15);
 });
 
 test('logging for a friend gives the friend the drink and the logger 3 XP', () => {

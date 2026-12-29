@@ -72,8 +72,6 @@ export function build_wrapped(year: number, input: WrappedInput) {
   return {
     year,
     count: drinks.length,
-    alcohol: alcohol.length,
-    soft: soft.length,
     units: drinks.reduce((sum, d) => sum + units_of(d), 0),
     litres: drinks.reduce((sum, d) => sum + d.ml, 0) / 1000,
     parties: new Set(drinks.map((d) => d.room_id)).size,

@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { error } from '@sveltejs/kit';
 import { DEFAULT_TYPES, merge_types, units_of, type Drink, type DrinkType } from '../drinks.ts';
 import { all, get, run } from './db.ts';
+import { incidents_of_room } from './incidents.ts';
 import { drinks_of_room, plain, player_card, type Player } from './players.ts';
 
 export interface Room {
@@ -38,6 +39,13 @@ export const is_member = (room_id: string, player_id: string) =>
 
 export function need_member(room_id: string, player_id: string) {
   if (!is_member(room_id, player_id)) error(403, 'Nisi na tej žurki.');
+}
+
+/** Pictures and videos are for room members, and for the projector while the host allows it. */
+export function need_media_access(room_id: string, player: Player | null | undefined, url: URL) {
+  const room = need_room(room_id);
+  const from_tv = room.tv_photos === 1 && url.searchParams.get('tv') === room.tv_code;
+  if (!from_tv && !(player && is_member(room.id, player.id))) error(403, 'To ni zate.');
 }
 
 export function join_room(room_id: string, player_id: string) {
@@ -101,8 +109,7 @@ function room_players(room_id: string, drinks: Drink[]) {
       ...card,
       is_guest: member.is_guest === 1,
       units: own.reduce((sum, d) => sum + units_of(d), 0),
-      drinks: own.filter((d) => d.abv > 0).length,
-      soft: own.filter((d) => d.abv === 0).length,
+      drinks: own.length,
       room_xp: own.reduce((sum, d) => sum + (by_drink[d.id] ?? 0), 0),
       last_ts: own[0]?.ts ?? 0,
     };
@@ -115,20 +122,23 @@ export function room_state(room: Room) {
     room: { ...room, tv_photos: room.tv_photos === 1 },
     players: room_players(room.id, drinks),
     drinks: drinks.slice(0, 200),
+    incidents: incidents_of_room(room.id, 100),
     types: room_types(room.id),
   };
 }
 
 export function tv_state(room: Room) {
   const drinks = drinks_of_room(room.id);
+  const incidents = incidents_of_room(room.id, 1000);
   return {
     room: { id: room.id, title: room.title, tv_code: room.tv_code },
     players: room_players(room.id, drinks),
     drinks: drinks.slice(0, 12).map((d) => (room.tv_photos ? d : { ...d, photo: null })),
+    incidents: incidents.slice(0, 5).map((i) => (room.tv_photos ? i : { ...i, media: null })),
     totals: {
       units: drinks.reduce((sum, d) => sum + units_of(d), 0),
-      drinks: drinks.filter((d) => d.abv > 0).length,
-      soft: drinks.filter((d) => d.abv === 0).length,
+      drinks: drinks.length,
+      incidents: incidents.length,
       litres: drinks.reduce((sum, d) => sum + d.ml, 0) / 1000,
     },
   };
@@ -139,7 +149,7 @@ export type TvState = ReturnType<typeof tv_state>;
 export type RoomPlayer = RoomState['players'][number];
 
 export interface LiveEvent {
-  kind: 'drink' | 'change';
+  kind: 'drink' | 'incident' | 'change';
   drink_id?: string;
   player_id?: string;
   logged_by?: string;

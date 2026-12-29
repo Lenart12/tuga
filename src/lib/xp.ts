@@ -14,7 +14,6 @@ export const XP_RULES = {
   new_drink: 15,
   for_friend: 3,
 };
-const NIGHT_CAP = { alcohol: 60, soft: 60, photo: 25, new_drink: 30, for_friend: 15 };
 
 export interface XpResult {
   total: number;
@@ -23,34 +22,25 @@ export interface XpResult {
 
 /** XP is always derived from the log, so undoing a drink also takes its XP back. */
 export function compute_xp(player_id: string, drinks: Drink[]): XpResult {
-  const nights: Record<string, typeof NIGHT_CAP> = {};
   const arrived = new Set<string>();
   const known = new Set<string>();
   const by_drink: Record<string, number> = {};
   let total = 0;
 
   for (const drink of [...drinks].sort((a, b) => a.ts - b.ts)) {
-    const night = night_of(drink.ts);
     let xp = 0;
-    const left = (nights[night] ??= { ...NIGHT_CAP });
-    const take = (kind: keyof typeof NIGHT_CAP, amount: number) => {
-      const taken = Math.min(left[kind], amount);
-      left[kind] -= taken;
-      xp += taken;
-    };
-
     if (drink.player_id === player_id) {
+      const night = night_of(drink.ts);
       if (!arrived.has(night)) xp += XP_RULES.arrival;
       arrived.add(night);
-      if (drink.abv > 0) take('alcohol', Math.round(units_of(drink) * XP_RULES.per_unit));
-      else take('soft', XP_RULES.soft);
-      if (drink.photo) take('photo', XP_RULES.photo);
+      xp += drink.abv > 0 ? Math.round(units_of(drink) * XP_RULES.per_unit) : XP_RULES.soft;
+      if (drink.photo) xp += XP_RULES.photo;
       const name = normalize(drink.name);
-      if (!known.has(name)) take('new_drink', XP_RULES.new_drink);
+      if (!known.has(name)) xp += XP_RULES.new_drink;
       known.add(name);
       by_drink[drink.id] = xp;
     } else if (drink.logged_by === player_id) {
-      take('for_friend', XP_RULES.for_friend);
+      xp += XP_RULES.for_friend;
     }
     total += xp;
   }

@@ -6,13 +6,12 @@
   import { toast } from '#lib/toast.svelte.ts';
 
   type Mode = 'auto' | 'on' | 'off';
-  let { open = $bindable(), state: live, me_id, mode, onmode, onhelp }: {
+  let { open = $bindable(), state: live, me_id, mode, onmode }: {
     open: boolean;
     state: RoomState;
     me_id: string;
     mode: Mode;
     onmode: (mode: Mode) => void;
-    onhelp: () => void;
   } = $props();
 
   const MODES: [Mode, string][] = [
@@ -21,7 +20,7 @@
     ['off', 'Nikoli'],
   ];
   const is_host = $derived(live.room.host_id === me_id);
-  const idle_guests = $derived(live.players.filter((p) => p.is_guest && p.drinks + p.soft === 0));
+  const idle_guests = $derived(live.players.filter((p) => p.is_guest && p.drinks === 0));
 
   async function share() {
     const url = `${location.origin}/soba/${live.room.id}`;
@@ -62,7 +61,7 @@
         aria-pressed={live.room.tv_photos}
         onclick={() => attempt(api('PATCH', `/api/soba/${live.room.id}`, { tv_photos: !live.room.tv_photos }))}
       >
-        Slike na projektorju: {live.room.tv_photos ? 'da' : 'ne'}
+        Slike in posnetki na projektorju: {live.room.tv_photos ? 'da' : 'ne'}
       </button>
     {/if}
   </section>
@@ -89,7 +88,6 @@
   {/if}
 
   <a class="btn quiet" href="/pijace?nazaj=/soba/{live.room.id}">Moje pijače</a>
-  <button class="btn danger" onclick={onhelp}>Nekdo ni v redu</button>
 </Dialog>
 
 <style>

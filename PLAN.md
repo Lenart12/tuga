@@ -24,12 +24,13 @@ Tarok counter za pitje. Soba je ena žurka, igralci zapisujejo pijače sebi in p
 
 ## Zasloni
 
-1. **Soba:** lestvica (enote, pijače, voda, XP nocoj), dogajanje s slikami in spodaj HUD v slogu Dooma z obrazom, ki se s pitjem kvari. Pod njim sta samo dva gumba: **Zame** in **Za prijatelja**.
+1. **Soba:** lestvica (enote, pijače, XP nocoj), dogajanje s slikami in spodaj HUD v slogu Dooma z obrazom, ki se s pitjem kvari. Pod njim so trije gumbi: **Zame**, **Za prijatelja** in **Incident reportaža**. Voda se šteje kot vsaka druga pijača, brez svojega števca.
 2. **Kaj piješ:** tvoje najpogostejše pijače, voda vedno na istem mestu. En dotik zapiše. Slika je neobvezna, pred klasifikacijo ali po njej.
-3. **Projektor** `/tv/KODA`: samo za gledanje, brez prijave. Lestvica v živo z menjavami mest, zadnja pijača s sliko, skupni števci, QR za vstop, objava levelov. Pri več igralcih se strani menjajo same. Gostitelj lahko slike na projektorju izklopi.
-4. **Moje pijače:** osebni seznam. V sobi se privzete pijače in seznami vseh članov združijo, enake se pokažejo enkrat.
-5. **Lestvica:** ljudje, s katerimi si že žural.
-6. **Tuga Wrapped:** od 20. decembra do 31. januarja na prvi strani, sicer predogled v profilu.
+3. **Incident reportaža:** slika ali video in opis smešnega dogodka. Dovolj je eno od tega. Objava se pokaže v dogajanju in kot izredna novica čez cel projektor. Izbriše jo avtor ali gostitelj.
+4. **Projektor** `/tv/KODA`: samo za gledanje, brez prijave. Lestvica v živo z menjavami mest, zadnja pijača s sliko, skupni števci, QR za vstop, objava levelov. Pri več igralcih se strani menjajo same. Gostitelj lahko slike in posnetke na projektorju izklopi.
+5. **Moje pijače:** osebni seznam. V sobi se privzete pijače in seznami vseh članov združijo, enake se pokažejo enkrat.
+6. **Lestvica:** ljudje, s katerimi si že žural.
+7. **Tuga Wrapped:** od 20. decembra do 31. januarja na prvi strani, sicer predogled v profilu.
 
 ## Pijan način
 
@@ -37,31 +38,31 @@ Tarok counter za pitje. Soba je ena žurka, igralci zapisujejo pijače sebi in p
 | --- | --- |
 | do 4 | 6 + voda |
 | 4 do 8 | 4 + voda, večje ploskve |
-| nad 8 | 2 + voda, še večje, gumb »Nekdo ni v redu« je viden ves čas |
+| nad 8 | 2 + voda, še večje |
 
 Vse pijače ostanejo dosegljive z enim dotikom. Način se da vklopiti ali izklopiti ročno.
 
 ## XP in leveli
 
-| Za kaj | XP | Omejitev na noč |
-| --- | --- | --- |
-| Prihod na žurko | 20 | 1× |
-| Alkohol | 10 na enoto | 60 |
-| Voda in brezalkoholno | 10 na pijačo | 60 |
-| Slika | 5 | 25 |
-| Pijača, ki je še nisi pil | 15 | 30 |
-| Zapis za prijatelja | 3 | 15 |
+| Za kaj | XP |
+| --- | --- |
+| Prihod na žurko, enkrat na noč | 20 |
+| Alkohol | 10 na enoto |
+| Voda in brezalkoholno | 10 na pijačo |
+| Slika | 5 |
+| Pijača, ki je še nisi pil | 15 |
+| Zapis za prijatelja | 3 |
 
-Noč traja do 8. zjutraj. Za level L je potrebnih `5 × (L − 1)^1,7` XP: level 10 po dveh do treh žurkah, level 50 po 25 do 40, **level 100 »Pitje boss«** po 80 do 130. V simulaciji je redna žurerka z 22 žurkami na leto prišla na level 36.
+XP na noč ni omejen. Noč traja do 8. zjutraj. Za level L je potrebnih `5 × (L − 1)^1,7` XP. Ocena po izračunu: običajna žurka (8 enot, 3 vode, nekaj slik) prinese okoli 170 XP, torej je level 10 po dveh žurkah, level 50 po približno 23 in **level 100 »Pitje boss«** po približno 75.
 
-XP za alkohol se ustavi pri 6 enotah na noč. Lestvica šteje naprej, level pa nagrajuje redne žurerje in ne najhujšega večera, zato ga ni mogoče nabiti z enim nevarnim. XP se vedno izračuna iz zapisov, zato Razveljavi vzame tudi XP.
+XP se vedno izračuna iz zapisov, zato Razveljavi vzame tudi XP.
 
 ## Varnost in zasebnost
 
 - Brez ocene promilov: številka bi koga prepričala, da lahko vozi.
-- »Nekdo ni v redu« odpre velik gumb za 112 in kratka navodila ([HSE](https://www2.hse.ie/living-well/alcohol/health/how-alcohol-can-affect-everyday-life/alcohol-poisoning/), [St John Ambulance](https://www.sja.org.uk/first-aid-advice/alcohol-poisoning/)).
 - Kdor ti zapiše pijačo, tega ne naredi skrivaj: dobiš obvestilo z gumbom »Ni res«.
-- Slike vidijo člani sobe in projektor. Telefon jih pred pošiljanjem pomanjša, kar odstrani tudi lokacijo.
+- Slike vidijo člani sobe in projektor. Telefon jih pred pošiljanjem pomanjša, kar odstrani tudi lokacijo. Iz videa lokacijo izbriše strežnik.
+- Video ima največ 100 MB, vsi incidenti skupaj 10 GB, da ne zapolnijo diska. Mejo spremeniš v `src/lib/server/incidents.ts`.
 
 ## Za kasneje
 

@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { SvelteDate } from 'svelte/reactivity';
   import { flip } from 'svelte/animate';
-  import { api, ApiError, message_of } from '#lib/api.ts';
+  import { api, ApiError, message_of, new_id } from '#lib/api.ts';
   import Dialog from '#lib/Dialog.svelte';
   import { fmt, units_of, type DrinkType } from '#lib/drinks.ts';
   import Face from '#lib/Face.svelte';
@@ -12,7 +12,8 @@
   import type { RoomState } from '#lib/server/rooms.ts';
   import { toast } from '#lib/toast.svelte.ts';
   import DrinkSheet from './DrinkSheet.svelte';
-  import Help from './Help.svelte';
+  import Incident from './Incident.svelte';
+  import IncidentSheet from './IncidentSheet.svelte';
   import Menu from './Menu.svelte';
 
   let { initial, me_id }: { initial: RoomState; me_id: string } = $props();
@@ -21,7 +22,6 @@
   const TABS = [
     { id: 'units', label: 'Enote' },
     { id: 'drinks', label: 'Pijače' },
-    { id: 'soft', label: 'Voda' },
     { id: 'room_xp', label: 'XP' },
   ] as const;
 
@@ -31,7 +31,8 @@
   let sheet_for = $state<string[] | null>(null);
   let sheet_open = $state(false);
   let menu_open = $state(false);
-  let help_open = $state(false);
+  let incident_open = $state(false);
+  let incident_progress = $state<number | null>(null);
   let logged = $state.raw<Pending[]>([]);
   let logged_open = $state(false);
   let logged_xp = $state(0);
@@ -41,7 +42,7 @@
   let mode = $state<Mode>('auto');
   const now = new SvelteDate();
   // Waits until the confirmation is closed, so two full-screen messages never compete.
-  const level_open = $derived(level_up !== null && !logged_open && !sheet_open);
+  const level_open = $derived(level_up !== null && !logged_open && !sheet_open && !incident_open);
 
   const me = $derived(live.players.find((p) => p.id === me_id)!);
   const player = (id: string) => live.players.find((p) => p.id === id);
@@ -61,6 +62,13 @@
     const last_soft = own.findIndex((d) => d.abv === 0);
     return (last_soft === -1 ? own.length : last_soft) >= 3;
   });
+
+  const feed = $derived(
+    [
+      ...live.drinks.map((drink) => ({ id: drink.id, ts: drink.ts, drink, incident: null })),
+      ...live.incidents.map((incident) => ({ id: incident.id, ts: incident.ts, drink: null, incident })),
+    ].sort((a, b) => b.ts - a.ts)
+  );
 
   let loading = false;
   let again = false;
@@ -89,6 +97,8 @@
     const stop_queue = queue.start((xp) => (logged_xp += xp));
     const stop_watch = watch(live.room.id, async (event) => {
       await reload();
+      if (event.kind === 'incident' && event.player_id !== me_id)
+        toast.show(`🚨 Nov incident! Poroča ${player(event.player_id!)?.name ?? 'neznanec'}.`);
       if (event.kind !== 'drink' || event.player_id !== me_id || event.logged_by === me_id) return;
       const drink = live.drinks.find((d) => d.id === event.drink_id);
       if (!drink) return;
@@ -119,7 +129,7 @@
   function log(type: DrinkType, players: string[]) {
     const ts = Date.now();
     const drinks = players.map((player_id) => ({
-      id: crypto.randomUUID?.() ?? fallback_id(),
+      id: new_id(),
       room_id: live.room.id,
       player_id,
       type_id: type.id,
@@ -134,12 +144,6 @@
     sheet_open = false;
     logged_open = true;
     queue.add(drinks);
-  }
-
-  /** randomUUID needs HTTPS, and a home server on the local network may not have it. */
-  function fallback_id() {
-    const hex = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
-    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
   }
 
   async function undo(ids: string[]) {
@@ -163,6 +167,17 @@
     } catch {
       toast.show('Te slike ne znam odpreti.');
     }
+  }
+
+  async function remove_incident(id: string) {
+    asking = null;
+    try {
+      await api('DELETE', `/api/incident/${id}`);
+      toast.show('Izbrisano.');
+    } catch (error) {
+      toast.show(message_of(error));
+    }
+    await reload();
   }
 
   const time = (ts: number) => new Date(ts).toLocaleTimeString('sl-SI', { hour: '2-digit', minute: '2-digit' });
@@ -192,7 +207,7 @@
           <span class="emoji">{p.emoji}</span>
           <span class="name">{p.name}<small>LVL {p.level}</small></span>
           <span class="value">{fmt(p[tab])}</span>
-          <span class={['bar', { soft: tab === 'soft', xp: tab === 'room_xp' }]}><i style:width="{(p[tab] / top_value) * 100}%"></i></span>
+          <span class={['bar', { xp: tab === 'room_xp' }]}><i style:width="{(p[tab] / top_value) * 100}%"></i></span>
         </li>
       {/each}
     </ol>
@@ -201,7 +216,7 @@
     {/if}
 
     <h2>Dogajanje</h2>
-    {#if live.drinks.length === 0 && waiting.length === 0}
+    {#if feed.length === 0 && waiting.length === 0}
       <p class="dim">Še vsi trezni. Prva pijača prinese 20 XP za prihod.</p>
     {/if}
     <ul class="feed">
@@ -212,27 +227,39 @@
           <button class="undo" onclick={() => undo([d.id])}>Izbriši</button>
         </li>
       {/each}
-      {#each live.drinks as d (d.id)}
-        <li>
-          {#if d.photo}
-            <button class="thumb" aria-label="Povečaj sliko" onclick={() => (photo_view = d.photo)}>
-              <img src="/slika/{d.photo}" alt="" loading="lazy" />
-            </button>
-          {:else}
-            <span class="emoji">{d.emoji}</span>
-          {/if}
-          <span class="name">
-            {player(d.player_id)?.name ?? 'Nekdo'}: {d.name}
-            <small>{time(d.ts)}{d.logged_by === d.player_id ? '' : `, zapis: ${player(d.logged_by)?.name ?? 'prijatelj'}`}</small>
-          </span>
-          {#if can_undo(d)}
-            {#if asking === d.id}
-              <button class="undo sure" onclick={() => { asking = null; undo([d.id]); }}>Res?</button>
-            {:else}
-              <button class="undo" onclick={() => (asking = d.id)}>Izbriši</button>
+      {#each feed as { id, drink: d, incident } (id)}
+        {#if incident}
+          <Incident {incident} reporter={player(incident.player_id)?.name ?? 'neznanec'} time={time(incident.ts)}>
+            {#if incident.player_id === me_id || live.room.host_id === me_id}
+              {#if asking === id}
+                <button class="undo sure" onclick={() => remove_incident(id)}>Res?</button>
+              {:else}
+                <button class="undo" onclick={() => (asking = id)}>Izbriši</button>
+              {/if}
             {/if}
-          {/if}
-        </li>
+          </Incident>
+        {:else if d}
+          <li>
+            {#if d.photo}
+              <button class="thumb" aria-label="Povečaj sliko" onclick={() => (photo_view = d.photo)}>
+                <img src="/slika/{d.photo}" alt="" loading="lazy" />
+              </button>
+            {:else}
+              <span class="emoji">{d.emoji}</span>
+            {/if}
+            <span class="name">
+              {player(d.player_id)?.name ?? 'Nekdo'}: {d.name}
+              <small>{time(d.ts)}{d.logged_by === d.player_id ? '' : `, zapis: ${player(d.logged_by)?.name ?? 'prijatelj'}`}</small>
+            </span>
+            {#if can_undo(d)}
+              {#if asking === d.id}
+                <button class="undo sure" onclick={() => { asking = null; undo([d.id]); }}>Res?</button>
+              {:else}
+                <button class="undo" onclick={() => (asking = d.id)}>Izbriši</button>
+              {/if}
+            {/if}
+          </li>
+        {/if}
       {/each}
     </ul>
   </main>
@@ -242,16 +269,16 @@
       <div><b>{fmt(me.units)}</b><span>Enote</span></div>
       <div><b>{me.drinks}</b><span>Pijače</span></div>
       <Face {mood} size="3.8rem" />
-      <div class={{ thirsty }}><b>{me.soft}</b><span>{thirsty ? 'Voda!' : 'Voda'}</span></div>
+      <div class="xp"><b>{me.room_xp}</b><span>XP</span></div>
       <div class="lvl"><b>{me.level}</b><span>Level</span></div>
     </div>
     <div class="actions">
       <button class="btn" onclick={() => open_sheet([me_id])}>Zame</button>
       <button class="btn outline" onclick={() => open_sheet(null)}>Za prijatelja</button>
     </div>
-    {#if stage === 2}
-      <button class="btn danger sos" onclick={() => (help_open = true)}>Nekdo ni v redu</button>
-    {/if}
+    <button class="btn danger incident" onclick={() => (incident_open = true)}>
+      {incident_progress === null ? '🚨 Incident reportaža' : `Pošiljam incident, ${Math.round(incident_progress * 100)} %`}
+    </button>
   </footer>
 </div>
 
@@ -301,8 +328,8 @@
   <img class="full" src="/slika/{photo_view}" alt="Pijača" />
 </Dialog>
 
-<Menu bind:open={menu_open} state={live} {me_id} {mode} onmode={set_mode} onhelp={() => { menu_open = false; help_open = true; }} />
-<Help bind:open={help_open} />
+<Menu bind:open={menu_open} state={live} {me_id} {mode} onmode={set_mode} />
+<IncidentSheet bind:open={incident_open} bind:progress={incident_progress} room_id={live.room.id} onsent={reload} />
 
 <style>
   .party {
@@ -345,7 +372,7 @@
 
   .tabs {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 0.4rem;
   }
   .tabs button {
@@ -424,9 +451,6 @@
     background: var(--beer);
     transition: width 0.5s;
   }
-  .bar.soft i {
-    background: var(--water);
-  }
   .bar.xp i {
     background: var(--xp);
   }
@@ -495,6 +519,7 @@
     font: 400 1.5rem/1.1 var(--display);
     color: var(--doom);
   }
+  .hud .xp b,
   .hud .lvl b {
     color: var(--xp);
   }
@@ -503,13 +528,6 @@
     font-weight: 700;
     line-height: 1.2;
     text-align: center;
-  }
-  .hud .thirsty {
-    background: var(--water);
-    color: var(--bg);
-  }
-  .hud .thirsty b {
-    color: var(--bg);
   }
   .actions {
     display: grid;
@@ -523,7 +541,7 @@
   .actions .btn:first-child {
     font: 400 1.7rem/1 var(--display);
   }
-  .sos {
+  .incident {
     width: calc(100% - 2rem);
     min-height: 3.4rem;
     margin: 0.7rem 1rem 0;

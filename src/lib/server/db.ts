@@ -4,7 +4,9 @@ import path from 'node:path';
 
 export const DATA_DIR = process.env.DATA_DIR ?? 'data';
 export const PHOTO_DIR = path.join(DATA_DIR, 'slike');
+export const INCIDENT_DIR = path.join(DATA_DIR, 'incidenti');
 fs.mkdirSync(PHOTO_DIR, { recursive: true });
+fs.mkdirSync(INCIDENT_DIR, { recursive: true });
 
 const db = new DatabaseSync(path.join(DATA_DIR, 'tuga.db'));
 db.exec(`
@@ -38,6 +40,14 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS drinks_player ON drinks (player_id);
   CREATE INDEX IF NOT EXISTS drinks_logged ON drinks (logged_by);
   CREATE INDEX IF NOT EXISTS drinks_photo ON drinks (photo);
+  -- ts is 0 until the incident is published, which for one with a video is after the upload.
+  CREATE TABLE IF NOT EXISTS incidents (
+    id TEXT PRIMARY KEY, room_id TEXT NOT NULL, player_id TEXT NOT NULL, text TEXT NOT NULL,
+    media TEXT, media_type TEXT, size INTEGER NOT NULL DEFAULT 0,
+    ts INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX IF NOT EXISTS incidents_room ON incidents (room_id, ts);
+  CREATE INDEX IF NOT EXISTS incidents_media ON incidents (media);
   CREATE TABLE IF NOT EXISTS pins (
     email TEXT PRIMARY KEY, hash TEXT NOT NULL, expires INTEGER NOT NULL,
     attempts INTEGER NOT NULL DEFAULT 0, sent INTEGER NOT NULL
