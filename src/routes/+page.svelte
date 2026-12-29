@@ -36,7 +36,7 @@
     {#if data.season}
       <a class="wrapped" href="/wrapped/{data.season}">
         <span>Tuga Wrapped {data.season}</span>
-        <small>Tvoje leto v pijačah.</small>
+        <small>Tvoje leto je pripravljeno. Poglej, kaj si naredil/a.</small>
       </a>
     {/if}
 

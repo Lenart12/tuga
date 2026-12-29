@@ -66,14 +66,14 @@
         {#if slide === 'intro'}
           <Face mood={2} size="11rem" />
           <h1>Tuga Wrapped {w.year}</h1>
-          <p>{data.me.name}, račun, prosim.</p>
+          <p>{data.me.name}, preživel/a si. Poglejva, kako.</p>
         {:else if slide === 'total'}
-          <p>V letu {w.year}</p>
+          <p>Letos si popil/a</p>
           <p class="number">{w.count}</p>
-          <h1>{plural(w.count, 'pijača', 'pijači', 'pijače', 'pijač')}</h1>
-          <p>{fmt(w.litres)} l in {fmt(w.units)} {plural(Math.round(w.units * 10) / 10, 'enota', 'enoti', 'enote', 'enot')} alkohola na {w.parties} {plural(w.parties, 'žurki', 'žurkah', 'žurkah', 'žurkah')}.</p>
+          <h1>{plural(w.count, 'pijačo', 'pijači', 'pijače', 'pijač')}</h1>
+          <p>To je {fmt(w.litres)} l tekočine in {fmt(w.units)} {plural(Math.round(w.units * 10) / 10, 'enota', 'enoti', 'enote', 'enot')} alkohola. Število žurk: {w.parties}.</p>
         {:else if slide === 'top'}
-          <h1>Tvoja klasika</h1>
+          <h1>Zvesta ljubezen</h1>
           <p class="huge">{w.top[0].emoji}</p>
           <p class="lead">{w.top[0].name}, {w.top[0].count}×</p>
           <ol>
@@ -86,20 +86,21 @@
           <h1>{night(w.doom.date)}</h1>
           <p class="lead">{w.doom.room}</p>
           <p>{count_drinks(w.doom.count)}, {fmt(w.doom.units)} {plural(Math.round(w.doom.units * 10) / 10, 'enota', 'enoti', 'enote', 'enot')}. Zadnji zapis ob {clock(w.doom.last)}.</p>
+          <p>Jutro po njej je bilo dolgo.</p>
         {:else if slide === 'months'}
           {@render months(w.months)}
-          <p>Največ zapisov okoli <strong>{w.peak_hour}. ure</strong>.</p>
+          <p>Najraje piješ okoli <strong>{w.peak_hour}. ure</strong>.</p>
         {:else if slide === 'people' && w.friend}
-          <p>Družba leta</p>
+          <p>Tvoj sopivec leta</p>
           <p class="huge">{w.friend.emoji}</p>
           <h1>{w.friend.name}</h1>
           <p>Skupnih žurk: {w.friend.rooms}.</p>
-          {#if w.scribe}<p>Največ pijač ti zapisuje {w.scribe.emoji} <strong>{w.scribe.name}</strong> ({w.scribe.count}).</p>{/if}
+          {#if w.scribe}<p>Največ tvojih pijač je namesto tebe zapisal/a {w.scribe.emoji} <strong>{w.scribe.name}</strong> ({w.scribe.count}).</p>{/if}
         {:else if slide === 'photos'}
           <h1>Dokazi</h1>
           <div class="photos">{#each w.photos as photo (photo)}<img src="/slika/{photo}" alt="" />{/each}</div>
         {:else if slide === 'persona'}
-          <p>Tvoj tip</p>
+          <p>Tvoja pivska osebnost</p>
           <p class="huge">{w.persona.emoji}</p>
           <h1>{w.persona.name}</h1>
           <p>{w.persona.why}</p>
@@ -109,7 +110,7 @@
             <dt>Pijače</dt><dd>{w.count}</dd>
             <dt>Žurke</dt><dd>{w.parties}</dd>
             <dt>Najljubša</dt><dd>{w.top[0].name}</dd>
-            <dt>Tip</dt><dd>{w.persona.name}</dd>
+            <dt>Osebnost</dt><dd>{w.persona.name}</dd>
             <dt>Level</dt><dd>{data.me.level}, {data.me.title}</dd>
           </dl>
           <a href="/">Na začetek</a>
@@ -128,7 +129,7 @@
   <main class="page">
     <Face mood={0} size="7rem" />
     <h1>Leto {data.year} je suho</h1>
-    <p>Nobene zapisane pijače.</p>
+    <p>Wrapped potrebuje vsaj eno zapisano pijačo.</p>
     <a class="btn" href="/">Na začetek</a>
   </main>
 {/if}
