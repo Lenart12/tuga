@@ -2,6 +2,8 @@
   import { refreshAll } from '$app/navigation';
   import { api, message_of } from '#lib/api.ts';
   import { CATEGORIES, DEFAULT_TYPES, fmt, fmt_volume, units_of, type Category, type DrinkType } from '#lib/drinks.ts';
+  import Ratio from '#lib/Ratio.svelte';
+  import { toast } from '#lib/toast.svelte.ts';
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
@@ -49,6 +51,15 @@
     }
   }
 
+  async function set_ratio(type: DrinkType, ratio: string) {
+    try {
+      await api('PUT', '/api/mesanice', { type_id: type.id, ratio });
+      await refreshAll();
+    } catch (error) {
+      toast.show(message_of(error));
+    }
+  }
+
   async function remove() {
     try {
       await api('DELETE', `/api/vrste/${editing}`);
@@ -66,6 +77,17 @@
   <a class="btn quiet" href={data.back}>← {data.back === '/' ? 'Na začetek' : 'Nazaj na žurko'}</a>
   <h1>Moje pijače</h1>
   <p>Kar dodaš tukaj, se na žurki pridruži skupnemu seznamu in lahko izbere vsak.</p>
+
+  <details class="panel mixes">
+    <summary>Moja razmerja mešanic</summary>
+    <p class="dim">Tako se zapišejo tvoje mešanice. Pri vsaki pijači lahko razmerje še spremeniš.</p>
+    {#each DEFAULT_TYPES as type (type.id)}
+      {#if type.mix}
+        <h3>{type.emoji} {type.name}</h3>
+        <Ratio mix={type.mix} value={data.mixes[type.id] ?? type.mix.usual} onpick={(ratio) => set_ratio(type, ratio)} />
+      {/if}
+    {/each}
+  </details>
 
   <form class="panel stack" onsubmit={save}>
     <h2>{editing ? 'Popravi pijačo' : 'Nova pijača'}</h2>
@@ -161,6 +183,9 @@
   }
   .big {
     font-size: 2rem;
+  }
+  .mixes h3 {
+    margin: 1.2rem 0 0.3rem;
   }
   summary {
     min-height: 2.5rem;

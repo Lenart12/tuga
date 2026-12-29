@@ -48,11 +48,21 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS incidents_room ON incidents (room_id, ts);
   CREATE INDEX IF NOT EXISTS incidents_media ON incidents (media);
+  CREATE TABLE IF NOT EXISTS mixes (
+    player_id TEXT NOT NULL, type_id TEXT NOT NULL, ratio TEXT NOT NULL,
+    PRIMARY KEY (player_id, type_id)
+  );
+  CREATE TABLE IF NOT EXISTS drivers (
+    room_id TEXT NOT NULL, player_id TEXT NOT NULL, since INTEGER NOT NULL, until INTEGER
+  );
+  CREATE INDEX IF NOT EXISTS drivers_player ON drivers (player_id);
   CREATE TABLE IF NOT EXISTS pins (
     email TEXT PRIMARY KEY, hash TEXT NOT NULL, expires INTEGER NOT NULL,
     attempts INTEGER NOT NULL DEFAULT 0, sent INTEGER NOT NULL
   );
 `);
+const has_mix = db.prepare('PRAGMA table_info(drinks)').all().some((column) => column.name === 'mix');
+if (!has_mix) db.exec('ALTER TABLE drinks ADD COLUMN mix TEXT');
 
 export const all = <T>(sql: string, ...args: SQLInputValue[]) => db.prepare(sql).all(...args) as T[];
 export const get = <T>(sql: string, ...args: SQLInputValue[]) => db.prepare(sql).get(...args) as T | undefined;

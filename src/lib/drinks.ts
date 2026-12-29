@@ -1,5 +1,14 @@
 export type Category = 'pivo' | 'vino' | 'kratko' | 'mesano' | 'brez';
 
+export interface Mix {
+  /** What the two numbers stand for, for example "Vino : radenska". */
+  parts: string;
+  /** Strength of the first part before mixing. */
+  abv: number;
+  usual: string;
+  ratios: string[];
+}
+
 export interface DrinkType {
   id: string;
   name: string;
@@ -12,6 +21,7 @@ export interface DrinkType {
   sizes?: Size[];
   /** On the first screen this drink is logged at once in its usual amount, under this name. */
   direct?: string;
+  mix?: Mix;
 }
 
 export interface Drink {
@@ -25,6 +35,8 @@ export interface Drink {
   ml: number;
   abv: number;
   photo: string | null;
+  /** The ratio of a mixed drink, for example "2:1". */
+  mix: string | null;
   ts: number;
 }
 
@@ -60,15 +72,25 @@ const t = (id: string, emoji: string, name: string, category: Category, ml: numb
   ...extra,
 });
 
+export function mixed_abv(mix: Mix, ratio: string) {
+  const [strong, soft] = ratio.split(':').map(Number);
+  return Math.round(((mix.abv * strong) / (strong + soft)) * 10) / 10;
+}
+
+const mixed = (id: string, emoji: string, name: string, category: Category, ml: number, mix: Mix, extra: Partial<DrinkType> = {}) =>
+  t(id, emoji, name, category, ml, mixed_abv(mix, mix.usual), { mix, ...extra });
+const wine = (parts: string): Mix => ({ parts, abv: 12, usual: '1:1', ratios: ['1:2', '1:1', '2:1', '3:1'] });
+const spirit = (parts: string, abv: number): Mix => ({ parts, abv, usual: '1:5', ratios: ['1:5', '1:3', '1:2', '1:1'] });
+
 /** Our usual drinks. They are what a player with no history sees, and other people's orders never push them off the first screen. */
 const MAIN = [
   t('pivo05', '🍺', 'Pivo', 'pivo', 500, 4.9, { direct: 'Veliko pivo' }),
-  t('stokkola', '🥤', 'Štok kola', 'mesano', 250, 6.1),
-  t('vodkajuice', '🧃', 'Juice vodka', 'mesano', 250, 6.4),
-  t('spricer', '🥂', 'Špricer', 'vino', 200, 6, { sizes: SPRITZ }),
+  mixed('stokkola', '🥤', 'Štok kola', 'mesano', 250, spirit('Štok : kola', 38)),
+  mixed('vodkajuice', '🧃', 'Juice vodka', 'mesano', 250, spirit('Vodka : juice', 40)),
+  mixed('spricer', '🥂', 'Špricer', 'vino', 200, wine('Vino : radenska'), { sizes: SPRITZ }),
   t('smrekovec', '🌲', 'Smrekovec', 'kratko', 30, 30),
   t('limonce', '🍋', 'Limonce', 'kratko', 30, 25),
-  t('jegerkola', '🦌', 'Jeger kola', 'mesano', 250, 5.6),
+  mixed('jegerkola', '🦌', 'Jeger kola', 'mesano', 250, spirit('Jeger : kola', 35)),
 ];
 
 export const MAIN_IDS = new Set(MAIN.map((t) => t.id));
@@ -76,12 +98,12 @@ export const MAIN_IDS = new Set(MAIN.map((t) => t.id));
 export const DEFAULT_TYPES: DrinkType[] = [
   ...MAIN,
   t('zganje', '🥃', 'Šnops', 'kratko', 30, 40),
-  t('gintonik', '🍸', 'Gin tonik', 'mesano', 250, 6.4),
+  mixed('gintonik', '🍸', 'Gin tonik', 'mesano', 250, spirit('Gin : tonik', 40)),
   t('belo', '🍾', 'Belo vino', 'vino', 100, 12),
   t('rdece', '🍷', 'Rdeče vino', 'vino', 100, 12.5),
   t('radler', '🚴', 'Radler', 'pivo', 500, 2),
   t('penina', '🎉', 'Penina', 'vino', 100, 11.5),
-  t('bambus', '🐼', 'Bambus', 'vino', 200, 6, { sizes: SPRITZ }),
+  mixed('bambus', '🐼', 'Bambus', 'vino', 200, wine('Vino : kola'), { sizes: SPRITZ }),
   t('kuhano', '🔥', 'Kuhano vino', 'vino', 200, 9),
   t('cider', '🍏', 'Cider', 'pivo', 330, 4.5),
   t('vodka', '🧊', 'Vodka', 'kratko', 30, 40),
@@ -90,7 +112,7 @@ export const DEFAULT_TYPES: DrinkType[] = [
   t('borovnicke', '🫐', 'Borovničke', 'kratko', 30, 25),
   t('pelinkovec', '🌿', 'Pelinkovec', 'kratko', 30, 28),
   t('aperol', '🍊', 'Aperol spritz', 'mesano', 200, 8, { sizes: SPRITZ }),
-  t('cubalibre', '🏝️', 'Cuba libre', 'mesano', 250, 6.4),
+  mixed('cubalibre', '🏝️', 'Cuba libre', 'mesano', 250, spirit('Rum : kola', 40)),
   t('koktajl', '🍹', 'Koktajl', 'mesano', 250, 10),
   t('voda', '💧', 'Voda', 'brez', 250, 0),
   t('sok', '🍎', 'Sok ali gazirano', 'brez', 300, 0),

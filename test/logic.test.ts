@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_TYPES, fmt_volume, merge_types, plural, sizes_of, units_of, type Drink } from '../src/lib/drinks.ts';
-import { compute_xp, level_of, night_of, title_of, TITLES, xp_for_level } from '../src/lib/xp.ts';
+import { DEFAULT_TYPES, fmt_volume, merge_types, mixed_abv, plural, sizes_of, units_of, type Drink } from '../src/lib/drinks.ts';
+import { compute_xp, level_of, night_of, title_of, TITLES, xp_for_level, type Shift } from '../src/lib/xp.ts';
 import { build_wrapped, wrapped_season } from '../src/lib/wrapped.ts';
 
 const START = Date.parse('2026-12-31T20:00:00+01:00');
@@ -49,6 +49,29 @@ test('logging for a friend gives the friend the drink and the logger 3 XP', () =
 test('the first level up takes three large beers', () => {
   const level = (n: number) => level_of(compute_xp('ana', Array.from({ length: n }, (_, i) => drink('pivo05', i))).total);
   assert.deepEqual([1, 2, 3].map(level), [1, 1, 2]);
+});
+
+test('a stronger ratio gives more alcohol, and the usual one matches the listed strength', () => {
+  const spricer = DEFAULT_TYPES.find((t) => t.id === 'd:spricer')!;
+  assert.deepEqual(['1:2', '1:1', '2:1', '3:1'].map((r) => mixed_abv(spricer.mix!, r)), [4, 6, 8, 9]);
+  for (const t of DEFAULT_TYPES) if (t.mix) assert.ok(t.mix.ratios.includes(t.mix.usual) && t.abv === mixed_abv(t.mix, t.mix.usual), t.name);
+});
+
+test('driver: assists for the alcohol of others while on duty, or XP for own alcohol, whichever is more', () => {
+  const at = (minutes: number) => START + minutes * 60_000;
+  const bor = { player_id: 'bor', logged_by: 'bor' };
+  const others = [0, 30, 60, 90].map((m) => drink('pivo05', m, bor));
+  others.push(drink('voda', 40, bor), drink('pivo05', 40, { ...bor, room_id: 'other' }));
+  const shift = { room_id: 'r', since: at(20), until: at(80) };
+  const all_night = { ...shift, until: null };
+  const xp = (drinks: Drink[], on: Shift = shift) => compute_xp('ana', drinks, [on]).total;
+  assert.equal(xp(others), 2 * 5);
+  assert.equal(xp(others, all_night), 3 * 5);
+  assert.equal(xp([...others, drink('pivo05', 25 * 60, bor)], all_night), 3 * 5, 'the role ends with the night');
+  assert.equal(xp([...others, drink('voda', 50)]), 2 * 5 + 20 + 10 + 15);
+  assert.equal(xp([...others, drink('pivo05', 100)]), 19 + 20 + 15, 'own alcohol is more');
+  assert.equal(xp([...others, drink('limonce', 100)]), 10 + 20 + 15, 'assists are more');
+  assert.equal(xp([drink('pivo05', 30, { player_id: 'bor' })]), 5 + 3);
 });
 
 test('titles rise with the level and end with the boss', () => {

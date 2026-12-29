@@ -3,7 +3,7 @@ import { error } from '@sveltejs/kit';
 import { DEFAULT_TYPES, merge_types, units_of, type Drink, type DrinkType } from '../drinks.ts';
 import { all, get, run } from './db.ts';
 import { incidents_of_room } from './incidents.ts';
-import { drinks_of_room, plain, player_card, type Player } from './players.ts';
+import { drinks_of_room, is_on_shift, mixes_of, plain, player_card, type Player } from './players.ts';
 
 export interface Room {
   id: string;
@@ -110,7 +110,10 @@ function room_players(room_id: string, drinks: Drink[]) {
       is_guest: member.is_guest === 1,
       units: own.reduce((sum, d) => sum + units_of(d), 0),
       drinks: own.length,
-      room_xp: own.reduce((sum, d) => sum + (by_drink[d.id] ?? 0), 0),
+      // Own drinks, and for a driver also the assists for the drinks of others.
+      room_xp: drinks.reduce((sum, d) => sum + (by_drink[d.id] ?? 0), 0),
+      is_driver: is_on_shift(room_id, member.id),
+      mixes: mixes_of(member.id),
       last_ts: own[0]?.ts ?? 0,
     };
   });

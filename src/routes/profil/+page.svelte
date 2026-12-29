@@ -65,6 +65,7 @@
       <dt>Pijača, ki je še nisi pil/a</dt><dd>{XP_RULES.new_drink}</dd>
       <dt>Slika</dt><dd>{XP_RULES.photo}</dd>
       <dt>Zapis za prijatelja</dt><dd>{XP_RULES.for_friend}</dd>
+      <dt>Voznik: alkoholna pijača drugega</dt><dd>{XP_RULES.assist}</dd>
     </dl>
     <p class="dim">XP na noč ni omejen. Tudi voda šteje.</p>
     <h2>Nazivi</h2>

@@ -58,6 +58,7 @@
     const news: Banner[] = [];
     for (const p of after.players) {
       const old = before.players.find((o) => o.id === p.id);
+      if (old && p.is_driver && !old.is_driver) news.push({ emoji: '🚗', title: 'Voznik!', text: p.name });
       if (!old || p.level <= old.level) continue;
       if (p.title !== old.title) news.push({ emoji: p.emoji, title: `${p.title}!`, text: `${p.name}, level ${p.level}` });
       else news.push({ emoji: p.emoji, title: `Level ${p.level}`, text: `${p.name}, ${p.title}` });
@@ -136,7 +137,7 @@
         <span class="rank">{start + i + 1}</span>
         <span class="emoji">{p.emoji}</span>
         <span class="who">
-          <span class="name">{p.name}</span>
+          <span class="name">{p.name}{p.is_driver ? ' 🚗' : ''}</span>
           <span class="level">LVL {p.level} {p.title}</span>
         </span>
         <span class="value">{fmt(p[board.id])}</span>

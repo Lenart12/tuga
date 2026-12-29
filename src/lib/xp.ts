@@ -13,15 +13,42 @@ export const XP_RULES = {
   photo: 5,
   new_drink: 15,
   for_friend: 3,
+  assist: 5,
 };
+
+/** From when to when a player was the driver at a party. It ends with the night it started in. */
+export interface Shift {
+  room_id: string;
+  since: number;
+  until: number | null;
+}
 
 export interface XpResult {
   total: number;
   by_drink: Record<string, number>;
 }
 
-/** XP is always derived from the log, so undoing a drink also takes its XP back. */
-export function compute_xp(player_id: string, drinks: Drink[]): XpResult {
+/**
+ * XP is always derived from the log, so undoing a drink also takes its XP back.
+ * A driver gets the better of two for each night at a party: XP for own alcohol, or assists for what others drink.
+ */
+export function compute_xp(player_id: string, drinks: Drink[], shifts: Shift[] = []): XpResult {
+  const units_xp = (d: Drink) => Math.round(units_of(d) * XP_RULES.per_unit);
+  const party_night = (d: { room_id: string; ts: number }) => `${d.room_id} ${night_of(d.ts)}`;
+  const is_assist = (d: Drink) =>
+    d.player_id !== player_id &&
+    d.abv > 0 &&
+    shifts.some((s) => d.ts >= s.since && d.ts < (s.until ?? Infinity) && party_night(d) === party_night({ room_id: s.room_id, ts: s.since }));
+
+  const alcohol = new Map<string, number>();
+  const assists = new Map<string, number>();
+  for (const d of drinks) {
+    const key = party_night(d);
+    if (d.player_id === player_id && d.abv > 0) alcohol.set(key, (alcohol.get(key) ?? 0) + units_xp(d));
+    if (is_assist(d)) assists.set(key, (assists.get(key) ?? 0) + XP_RULES.assist);
+  }
+  const assists_win = (d: Drink) => (assists.get(party_night(d)) ?? 0) > (alcohol.get(party_night(d)) ?? 0);
+
   const arrived = new Set<string>();
   const known = new Set<string>();
   const by_drink: Record<string, number> = {};
@@ -33,14 +60,16 @@ export function compute_xp(player_id: string, drinks: Drink[]): XpResult {
       const night = night_of(drink.ts);
       if (!arrived.has(night)) xp += XP_RULES.arrival;
       arrived.add(night);
-      xp += drink.abv > 0 ? Math.round(units_of(drink) * XP_RULES.per_unit) : XP_RULES.soft;
+      if (drink.abv === 0) xp += XP_RULES.soft;
+      else if (!assists_win(drink)) xp += units_xp(drink);
       if (drink.photo) xp += XP_RULES.photo;
       const name = normalize(drink.name);
       if (!known.has(name)) xp += XP_RULES.new_drink;
       known.add(name);
       by_drink[drink.id] = xp;
-    } else if (drink.logged_by === player_id) {
-      xp += XP_RULES.for_friend;
+    } else {
+      if (is_assist(drink) && assists_win(drink)) by_drink[drink.id] = xp = XP_RULES.assist;
+      if (drink.logged_by === player_id) xp += XP_RULES.for_friend;
     }
     total += xp;
   }

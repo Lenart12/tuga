@@ -7,6 +7,7 @@ export interface Pending {
   player_id: string;
   type_id: string;
   ml: number;
+  mix?: string;
   name: string;
   emoji: string;
   ts: number;
@@ -40,8 +41,8 @@ const to_blob = async (data_url: string) => (await fetch(data_url)).blob();
 /** One request at a time: first the drink, then its photo, then the item is done. */
 async function step(item: Pending) {
   if (!item.sent) {
-    const { room_id, id, player_id, type_id, ml, ts } = item;
-    const { xp } = await api<{ xp: number }>('POST', `/api/soba/${room_id}/pijaca`, { id, player_id, type_id, ml, ts });
+    const { room_id, id, player_id, type_id, ml, mix, ts } = item;
+    const { xp } = await api<{ xp: number }>('POST', `/api/soba/${room_id}/pijaca`, { id, player_id, type_id, ml, mix, ts });
     on_xp?.(xp);
     const undone_meanwhile = !items.some((i) => i.id === id);
     if (undone_meanwhile) await api('DELETE', `/api/pijaca/${id}`);

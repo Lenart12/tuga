@@ -3,6 +3,7 @@
   import Camera from '#lib/Camera.svelte';
   import Dialog from '#lib/Dialog.svelte';
   import { CATEGORIES, fmt_volume, MAIN_IDS, normalize, sizes_of, type Category, type Drink, type DrinkType } from '#lib/drinks.ts';
+  import Ratio from '#lib/Ratio.svelte';
   import type { RoomPlayer } from '#lib/server/rooms.ts';
   import { toast } from '#lib/toast.svelte.ts';
 
@@ -17,7 +18,7 @@
     room_id: string;
     me_id: string;
     stage: number;
-    onlog: (type: DrinkType, ml: number, players: string[]) => void;
+    onlog: (type: DrinkType, ml: number, players: string[], ratio: string | null) => void;
   } = $props();
 
   let picked = $state<string[]>([]);
@@ -27,6 +28,8 @@
   let guest_name = $state('');
   let sizing = $state.raw<DrinkType | null>(null);
   let sizing_since = 0;
+  /** Set only when changed for this one drink. Otherwise everybody gets their own usual ratio. */
+  let ratio = $state<string | null>(null);
   let camera_open = $state(false);
 
   $effect(() => {
@@ -68,14 +71,27 @@
   const others_first = $derived([...players].sort((a, b) => Number(a.id === me_id) - Number(b.id === me_id)));
 
   function choose(type: DrinkType) {
-    if (sizes_of(type).length === 1) return onlog(type, type.ml, picked);
+    if (sizes_of(type).length === 1) return onlog(type, type.ml, picked, null);
     sizing = type;
+    ratio = null;
     sizing_since = Date.now();
   }
 
   function choose_size(ml: number) {
     // The amounts appear under the finger, so the second half of a double tap must not pick one.
-    if (Date.now() - sizing_since > 400) onlog(sizing!, ml, picked);
+    if (Date.now() - sizing_since > 400) onlog(sizing!, ml, picked, ratio);
+  }
+
+  const usual = $derived([...new Set(picked.map((id) => players.find((p) => p.id === id)?.mixes[sizing?.id ?? ''] ?? sizing?.mix?.usual))]);
+  const shown_ratio = $derived(ratio ?? (usual.length === 1 ? (usual[0] ?? null) : null));
+  const only_me = $derived(picked.length === 1 && picked[0] === me_id);
+
+  async function remember(type_id: string) {
+    try {
+      await api('PUT', '/api/mesanice', { type_id, ratio });
+    } catch (error) {
+      toast.show(message_of(error));
+    }
   }
 
   function toggle(id: string) {
@@ -136,6 +152,9 @@
       </div>
     {/if}
   {:else if sizing}
+    {#if sizing.mix}
+      <Ratio mix={sizing.mix} value={shown_ratio} onpick={(picked_ratio) => { if (Date.now() - sizing_since > 400) ratio = picked_ratio; }} />
+    {/if}
     <div class="grid stage-2">
       {#each sizes_of(sizing) as { label, ml } (ml)}
         <button class="tile" onclick={() => choose_size(ml)}>
@@ -144,13 +163,18 @@
         </button>
       {/each}
     </div>
+    {#if ratio && only_me && ratio !== usual[0]}
+      <button class="btn quiet" onclick={() => remember(sizing!.id)}>Zapomni si {ratio} kot moje običajno</button>
+    {:else if ratio && only_me}
+      <p class="dim">{ratio} je tvoje običajno razmerje.</p>
+    {/if}
     <button class="btn quiet" onclick={() => (sizing = null)}>Druga pijača</button>
   {:else}
     {#if !show_all}
       <div class="grid stage-{stage}">
         {#each favourites as type (type.id)}
           {#if type.direct}
-            <button class="tile" onclick={() => onlog(type, type.ml, picked)}>
+            <button class="tile" onclick={() => onlog(type, type.ml, picked, null)}>
               <span class="emoji">{type.emoji}</span><span class="label">{type.direct}</span>
             </button>
           {:else}

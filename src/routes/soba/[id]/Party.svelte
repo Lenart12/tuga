@@ -11,6 +11,7 @@
   import { queue, type Pending } from '#lib/queue.svelte.ts';
   import type { RoomState } from '#lib/server/rooms.ts';
   import { toast } from '#lib/toast.svelte.ts';
+  import { XP_RULES } from '#lib/xp.ts';
   import DrinkSheet from './DrinkSheet.svelte';
   import Incident from './Incident.svelte';
   import IncidentSheet from './IncidentSheet.svelte';
@@ -123,7 +124,7 @@
     sheet_open = true;
   }
 
-  function log(type: DrinkType, ml: number, players: string[]) {
+  function log(type: DrinkType, ml: number, players: string[], ratio: string | null) {
     const ts = Date.now();
     const drinks = players.map((player_id) => ({
       id: new_id(),
@@ -131,6 +132,7 @@
       player_id,
       type_id: type.id,
       ml,
+      mix: type.mix && (ratio ?? player(player_id)?.mixes[type.id] ?? type.mix.usual),
       name: type.name,
       emoji: type.emoji,
       ts,
@@ -159,6 +161,15 @@
     queue.add_photo(logged, url);
     logged_open = false;
     toast.show('Slika je dodana.');
+  }
+
+  async function set_driver(driver: boolean) {
+    try {
+      await api('PUT', `/api/soba/${live.room.id}/voznik`, { driver });
+    } catch (error) {
+      toast.show(message_of(error));
+    }
+    await reload();
   }
 
   async function remove_incident(id: string) {
@@ -197,7 +208,7 @@
         <li class={{ me: p.id === me_id }} animate:flip={{ duration: 400 }}>
           <span class="rank">{i + 1}</span>
           <span class="emoji">{p.emoji}</span>
-          <span class="name">{p.name}<small>LVL {p.level}</small></span>
+          <span class="name">{p.name}<small>LVL {p.level}{p.is_driver ? ', 🚗 voznik' : ''}</small></span>
           <span class="value">{fmt(p[tab])}</span>
           <span class={['bar', { xp: tab === 'room_xp' }]}><i style:width="{(p[tab] / top_value) * 100}%"></i></span>
         </li>
@@ -205,6 +216,15 @@
     </ol>
     {#if live.players.length === 1}
       <button class="btn outline" onclick={() => (menu_open = true)}>Povabi prijatelje</button>
+    {/if}
+
+    {#if me.is_driver}
+      <div class="panel driver">
+        <p><strong>🚗 Nocoj voziš.</strong> Za vsako alkoholno pijačo drugih dobiš {XP_RULES.assist} XP assista. Šteje, česar je več: assistov ali XP iz tvojega alkohola.</p>
+        <button class="btn quiet" onclick={() => set_driver(false)}>Ne vozim več</button>
+      </div>
+    {:else}
+      <button class="btn quiet" onclick={() => set_driver(true)}>🚗 Nocoj vozim</button>
     {/if}
 
     <h2>Dogajanje</h2>
@@ -241,7 +261,7 @@
             {/if}
             <span class="name">
               {player(d.player_id)?.name ?? 'Nekdo'}: {d.name}
-              <small>{fmt_volume(d.ml)}, {time(d.ts)}{d.logged_by === d.player_id ? '' : `, zapis: ${player(d.logged_by)?.name ?? 'prijatelj'}`}</small>
+              <small>{fmt_volume(d.ml)}{d.mix ? `, ${d.mix}` : ''}, {time(d.ts)}{d.logged_by === d.player_id ? '' : `, zapis: ${player(d.logged_by)?.name ?? 'prijatelj'}`}</small>
             </span>
             {#if can_undo(d)}
               {#if asking === d.id}
@@ -293,6 +313,7 @@
       <span class="huge">{logged[0].emoji}</span>
       <p class="what">{logged[0].name}, {fmt_volume(logged[0].ml)}</p>
       <p>{logged.map((d) => (d.player_id === me_id ? 'Ti' : player(d.player_id)?.name)).join(', ')}</p>
+      {#if logged[0].mix && logged.every((d) => d.mix === logged[0].mix)}<p>Razmerje {logged[0].mix}</p>{/if}
       {#if logged_xp > 0}<p class="gain">+{logged_xp} XP</p>{/if}
     </div>
     {#if !logged[0].photo}
@@ -552,6 +573,10 @@
   }
   .what {
     font: 400 1.9rem/1.1 var(--display);
+  }
+  .driver {
+    display: grid;
+    gap: 0.8rem;
   }
   .gain {
     font: 400 2rem/1.1 var(--display);
