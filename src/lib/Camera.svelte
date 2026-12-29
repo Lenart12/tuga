@@ -58,7 +58,7 @@
         if (document.hidden) visible = false;
       })
       .catch((error) => {
-        if (!over) problem = error?.name === 'NotAllowedError' ? 'Tuga nima dovoljenja za kamero.' : 'Kamere ne morem odpreti.';
+        if (!over) problem = error?.name === 'NotAllowedError' ? 'Kamera ni dovoljena. Dovoli jo v nastavitvah brskalnika ali uporabi kamero telefona.' : 'Kamera se ne odpre. Uporabi kamero telefona.';
       });
     return () => {
       over = true;
@@ -107,7 +107,7 @@
           ? `Brskalnik ali telefon blokira mikrofon. ${phone}`
           : name === 'NotFoundError'
             ? 'Telefon ne najde mikrofona.'
-            : `Mikrofona ne morem odpreti (${name}). Morda ga uporablja klic ali druga aplikacija.`;
+            : `Mikrofon se ne odpre (${name}). Morda ga uporablja klic ali druga aplikacija.`;
     }
   }
 
@@ -178,7 +178,7 @@
       else onphoto?.(await shrink(file));
       open = false;
     } catch {
-      toast.show('Te slike ne znam odpreti.');
+      toast.show('Slika se ne odpre.');
     }
   }
 
@@ -200,7 +200,7 @@
         <img src={shot.url} alt="Posneta slika" />
       {:else if problem}
         <div class="problem">
-          <p>{problem} Dovoli jo v nastavitvah brskalnika ali uporabi kamero telefona.</p>
+          <p>{problem}</p>
           <label class="btn">
             {video ? '🎥' : '📷'} Kamera telefona
             <input type="file" accept={video ? 'video/*' : 'image/*'} capture="environment" onchange={pick} />
@@ -208,7 +208,7 @@
         </div>
       {:else}
         <video bind:this={screen} class={{ mirror: facing === 'user' }} autoplay muted playsinline></video>
-        {#if !stream}<p class="note">Odpiram kamero …</p>{/if}
+        {#if !stream}<p class="note">Kamera se odpira …</p>{/if}
         {#if silent && seconds === null}
           <div class="silent">
             {#if mic_problem}<p role="alert">{mic_problem}</p>{/if}

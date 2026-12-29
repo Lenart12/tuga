@@ -14,7 +14,7 @@ export async function api<T = unknown>(method: string, url: string, body?: unkno
   });
   if (!response.ok) {
     const problem = await response.json().catch(() => null);
-    throw new ApiError(problem?.message ?? 'Nekaj se je polilo.', response.status);
+    throw new ApiError(problem?.message ?? 'Napaka. Poskusi znova.', response.status);
   }
   return response.json();
 }
@@ -30,7 +30,7 @@ export function upload(url: string, body: Blob, on_progress: (share: number) => 
     request.upload.onprogress = (event) => on_progress(event.loaded / event.total);
     request.onerror = () => reject(new TypeError('Ni signala.'));
     request.onload = () =>
-      request.status < 300 ? resolve(request.response) : reject(new ApiError(request.response?.message ?? 'Nekaj se je polilo.', request.status));
+      request.status < 300 ? resolve(request.response) : reject(new ApiError(request.response?.message ?? 'Napaka. Poskusi znova.', request.status));
     request.send(body);
   });
 }

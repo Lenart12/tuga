@@ -207,12 +207,12 @@
       {/each}
     </ol>
     {#if live.players.length === 1}
-      <button class="btn outline" onclick={() => (menu_open = true)}>Povabi prijatelje</button>
+      <button class="btn outline" onclick={() => (menu_open = true)}>Povabi ekipo</button>
     {/if}
 
     <h2>Dogajanje</h2>
     {#if feed.length === 0 && waiting.length === 0 && compressing.length === 0}
-      <p class="dim">Še vsi trezni. Prva pijača prinese 20 XP za prihod.</p>
+      <p class="dim">Še vsi trezni.</p>
     {/if}
     <ul class="feed">
       {#each compressing as { id } (id)}
@@ -251,7 +251,7 @@
             {/if}
             <span class="name">
               {player(d.player_id)?.name ?? 'Nekdo'}: {d.name}
-              <small>{fmt_volume(d.ml)}{d.mix ? `, ${d.mix}` : ''}, {time(d.ts)}{d.logged_by === d.player_id ? '' : `, zapis: ${player(d.logged_by)?.name ?? 'prijatelj'}`}</small>
+              <small>{fmt_volume(d.ml)}{d.mix ? `, ${d.mix}` : ''}, {time(d.ts)}{d.logged_by === d.player_id ? '' : `, zapis: ${player(d.logged_by)?.name ?? 'nekdo'}`}</small>
             </span>
             {#if can_undo(d)}
               {#if asking === d.id}
@@ -276,10 +276,10 @@
     </div>
     <div class="actions">
       <button class="btn" onclick={() => open_sheet([me_id])}>Zame</button>
-      <button class="btn outline" onclick={() => open_sheet(null)}>Za prijatelja</button>
+      <button class="btn outline" onclick={() => open_sheet(null)}>Za druge</button>
     </div>
     <button class="btn danger incident" onclick={() => (incident_open = true)}>
-      {incident_progress === null ? '🚨 Incident reportaža' : `Pošiljam incident, ${Math.round(incident_progress * 100)} %`}
+      {incident_progress === null ? '🚨 Incident reportaža' : `Nalaganje incidenta, ${Math.round(incident_progress * 100)} %`}
     </button>
   </footer>
 </div>

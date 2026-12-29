@@ -26,7 +26,7 @@
 
 <form class="stack" onsubmit={submit}>
   {#if sent}
-    <p>Koda je na poti na <strong>{email}</strong>.</p>
+    <p>Koda je poslana na <strong>{email}</strong>.</p>
     <label class="field">
       6-mestna koda
       <input bind:value={pin} inputmode="numeric" autocomplete="one-time-code" maxlength="6" required />

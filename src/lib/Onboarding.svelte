@@ -32,7 +32,7 @@
     </label>
     <FacePicker bind:value={emoji} />
     {#if problem}<p class="error" role="alert">{problem}</p>{/if}
-    <button class="btn">Star/a sem 18 let ali več. Gremo!</button>
+    <button class="btn">Gremo</button>
   </form>
   <button class="btn quiet" onclick={() => (signing_in = true)}>Že imam profil</button>
 {/if}

@@ -24,7 +24,7 @@ Tarok counter za pitje. Soba je ena žurka, igralci zapisujejo pijače sebi in p
 
 ## Zasloni
 
-1. **Soba:** lestvica (enote, pijače, XP nocoj), dogajanje s slikami in spodaj HUD v slogu Dooma z obrazom, ki se s pitjem kvari. Pod njim so trije gumbi: **Zame**, **Za prijatelja** in **Incident reportaža**. Voda se šteje kot vsaka druga pijača, brez svojega števca.
+1. **Soba:** lestvica (enote, pijače, XP nocoj), dogajanje s slikami in spodaj HUD v slogu Dooma z obrazom, ki se s pitjem kvari. Pod njim so trije gumbi: **Zame**, **Za druge** in **Incident reportaža**. Voda se šteje kot vsaka druga pijača, brez svojega števca.
 2. **Kaj piješ:** tvoje najpogostejše pijače, nato količina. Veliko pivo se zapiše takoj, malo pivo je pod »Vse pijače«. Brez zgodovine so prve pivo, štok kola, juice vodka, špricer, smrekovec, limonce in jeger kola. Pri mešanicah se izbere še razmerje. Vnaprej je izbrano igralčevo običajno, ki ga nastavi v »Moje pijače« ali ob zapisu. Voda in brezalkoholno so samo pod »Vse pijače«. Slika je neobvezna, pred klasifikacijo ali po njej. Slikanje in snemanje (do 2 minuti) sta v aplikaciji. Če brskalnik kamere ne dovoli, se ponudi kamera telefona.
 3. **Incident reportaža:** slika ali video in opis smešnega dogodka. Dovolj je eno od tega. Objava se pokaže v dogajanju in kot izredna novica čez cel projektor. Izbriše jo avtor ali gostitelj.
 4. **Projektor** `/tv/KODA`: samo za gledanje, brez prijave. Lestvica v živo z menjavami mest, zadnja pijača s sliko, skupni števci, QR za vstop, objava levelov, nov naziv z velikim napisom. Pri več igralcih se strani menjajo same. Gostitelj lahko slike in posnetke na projektorju izklopi.

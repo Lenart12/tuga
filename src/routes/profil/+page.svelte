@@ -51,7 +51,7 @@
       <p>Profil je vezan na <strong>{data.email}</strong>. Na novem telefonu izberi »Že imam profil«.</p>
       <button class="btn quiet" onclick={sign_out}>Odjava</button>
     {:else}
-      <p>Profil živi samo na tem telefonu. Dodaj e-pošto, da leveli in Wrapped preživijo tudi izgubljen telefon.</p>
+      <p>Profil je samo na tem telefonu. Z e-pošto ga odpreš tudi na drugem.</p>
       <SignIn ondone={() => refreshAll()} />
     {/if}
   </section>
@@ -61,13 +61,12 @@
     <dl>
       <dt>Prihod na žurko</dt><dd>{XP_RULES.arrival}</dd>
       <dt>Enota alkohola</dt><dd>{XP_RULES.per_unit}</dd>
-      <dt>Voda ali brezalkoholno</dt><dd>{XP_RULES.soft}</dd>
-      <dt>Pijača, ki je še nisi pil/a</dt><dd>{XP_RULES.new_drink}</dd>
+      <dt>Brezalkoholna pijača</dt><dd>{XP_RULES.soft}</dd>
+      <dt>Prvič zapisana pijača</dt><dd>{XP_RULES.new_drink}</dd>
       <dt>Slika</dt><dd>{XP_RULES.photo}</dd>
-      <dt>Zapis za prijatelja</dt><dd>{XP_RULES.for_friend}</dd>
-      <dt>Voznik: alkoholna pijača drugega</dt><dd>{XP_RULES.assist}</dd>
+      <dt>Zapis za drugega</dt><dd>{XP_RULES.for_friend}</dd>
+      <dt>Assist za voznika</dt><dd>{XP_RULES.assist}</dd>
     </dl>
-    <p class="dim">XP na noč ni omejen. Tudi voda šteje.</p>
     <h2>Nazivi</h2>
     <dl>
       {#each TITLES as [level, title] (level)}

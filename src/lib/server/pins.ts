@@ -42,7 +42,7 @@ export async function send_pin(email: string) {
       from: process.env.EMAIL_FROM || 'Tuga <no-reply@localhost>',
       to: email,
       subject: `${pin} je tvoja koda za Tugo`,
-      text: `Tvoja koda: ${pin}\n\nVelja 15 minut. Če je nisi zahteval/a, sporočilo prezri.`,
+      text: `Tvoja koda: ${pin}\n\nVelja 15 minut. Če je ne pričakuješ, sporočilo prezri.`,
     });
 }
 

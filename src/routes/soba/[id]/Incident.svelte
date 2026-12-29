@@ -15,7 +15,7 @@
 <li>
   <p class="head">🚨 Incident</p>
   {#if incident.media && broken}
-    <p class="media note">Ta telefon posnetka ne zna predvajati.</p>
+    <p class="media note">Ta telefon ne podpira tega videa.</p>
   {:else if incident.media && incident.media_type?.startsWith('video')}
     <!-- svelte-ignore a11y_media_has_caption -->
     <video class="media" src="/incident/{incident.media}#t=0.001" controls playsinline preload="metadata" onerror={() => (broken = true)}></video>

@@ -121,7 +121,7 @@
 {#snippet next()}
   {#if choosing_who && !adding_guest}
     <button class="btn" disabled={picked.length === 0} onclick={() => (choosing_who = false)}>
-      {picked.length > 1 ? `Runda za ${picked.length}, naprej` : 'Naprej'}
+      {picked.length > 1 ? `Runda za ${picked.length}` : 'Naprej'}
     </button>
   {/if}
 {/snippet}
@@ -131,14 +131,14 @@
     {#if adding_guest}
       <form class="stack" onsubmit={add_guest}>
         <label class="field">
-          Ime prijatelja brez telefona
+          Ime (za nekoga brez telefona)
           <input bind:value={guest_name} maxlength="20" required />
         </label>
         <button class="btn">Dodaj</button>
         <button class="btn quiet" type="button" onclick={() => (adding_guest = false)}>Prekliči</button>
       </form>
     {:else}
-      <p>Izberi enega ali več, če plačuješ rundo.</p>
+      <p>Za rundo izberi več ljudi.</p>
       <div class="grid">
         {#each others_first as p (p.id)}
           <button class="tile who" aria-pressed={picked.includes(p.id)} onclick={() => toggle(p.id)}>
@@ -164,9 +164,9 @@
       {/each}
     </div>
     {#if ratio && only_me && ratio !== usual[0]}
-      <button class="btn quiet" onclick={() => remember(sizing!.id)}>Zapomni si {ratio} kot moje običajno</button>
+      <button class="btn quiet" onclick={() => remember(sizing!.id)}>Zapomni si {ratio}</button>
     {:else if ratio && only_me}
-      <p class="dim">{ratio} je tvoje običajno razmerje.</p>
+      <p class="dim">{ratio} je shranjeno kot običajno.</p>
     {/if}
     <button class="btn quiet" onclick={() => (sizing = null)}>Druga pijača</button>
   {:else}
@@ -191,7 +191,7 @@
 
     {#if photo}
       <img class="preview" src={photo} alt="Tvoja slika" />
-      <p>Slika je pripravljena. Izberi, kaj je na njej.</p>
+      <p>Kaj je na sliki?</p>
     {:else if stage < 2 && !show_all}
       <button class="btn quiet" onclick={() => (camera_open = true)}>📷 Najprej slikaj</button>
     {/if}

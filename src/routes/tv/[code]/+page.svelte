@@ -162,7 +162,7 @@
         </figure>
       {/key}
     {:else}
-      <figure><span class="big">🍻</span><figcaption><strong>Kdo bo prvi?</strong> Skeniraj in zapiši.</figcaption></figure>
+      <figure><span class="big">🍻</span><figcaption><strong>Šank je odprt</strong> Skeniraj in zapiši.</figcaption></figure>
     {/if}
     <div class="join">
       {#if qr}<img src={qr} alt="QR koda za vstop" />{/if}
@@ -193,7 +193,7 @@
           {:else if media}
             <img src="/incident/{media}?tv={live.room.tv_code}" alt="Incident" />
           {/if}
-          {#if text}<p>{text}</p>{:else if !media}<p>Dokazi so na telefonih.</p>{/if}
+          {#if text}<p>{text}</p>{:else if !media}<p>Posnetek je samo na telefonih.</p>{/if}
         </div>
       {:else}
         <div class="banner" role="status">

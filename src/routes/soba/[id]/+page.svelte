@@ -40,12 +40,12 @@
     {:else}
       {#if data.guests.length}
         <h2>Ti je kdo že kaj zapisal?</h2>
-        <p>Če si na seznamu, izberi sebe in pijače so tvoje.</p>
+        <p>Izberi sebe in prevzemi svoje pijače.</p>
         {#each data.guests as guest (guest.id)}
           <button class="btn outline" onclick={() => join(guest.id)}>{guest.emoji} {guest.name}, to sem jaz</button>
         {/each}
       {/if}
-      <button class="btn" onclick={() => join()}>{data.guests.length ? 'Nisem na seznamu, pridruži me' : 'Pridruži me'}</button>
+      <button class="btn" onclick={() => join()}>{data.guests.length ? 'Nisem na seznamu' : 'Pridruži me'}</button>
     {/if}
   </main>
 {/if}

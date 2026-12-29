@@ -16,7 +16,7 @@
   } = $props();
 
   const MODES: [Mode, string][] = [
-    ['auto', 'Sam'],
+    ['auto', 'Auto'],
     ['on', 'Vedno'],
     ['off', 'Nikoli'],
   ];
@@ -70,7 +70,7 @@
 
   <section>
     <h2>Pijan način</h2>
-    <p>Manj izbir in večji gumbi. Sam se vklopi po štirih enotah.</p>
+    <p>Manj izbir in večji gumbi. Auto se vklopi po štirih enotah.</p>
     <div class="modes">
       {#each MODES as [id, label] (id)}
         <button class="btn {mode === id ? '' : 'quiet'}" aria-pressed={mode === id} onclick={() => onmode(id)}>{label}</button>
@@ -80,7 +80,7 @@
 
   <section>
     <h2>Voznik</h2>
-    <p>Za vsako alkoholno pijačo drugih dobiš {XP_RULES.assist} XP assista. Šteje, česar je več: assistov ali XP iz tvojega alkohola.</p>
+    <p>{XP_RULES.assist} XP za vsako alkoholno pijačo drugih. Če piješ tudi ti, obvelja višja vsota: assisti ali tvoj alkohol.</p>
     <button class="btn quiet" onclick={() => attempt(api('PUT', `/api/soba/${live.room.id}/voznik`, { driver: !is_driver }))}>
       🚗 {is_driver ? 'Ne vozim več' : 'Nocoj vozim'}
     </button>

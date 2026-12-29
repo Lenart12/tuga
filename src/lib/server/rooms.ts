@@ -45,7 +45,7 @@ export function need_member(room_id: string, player_id: string) {
 export function need_media_access(room_id: string, player: Player | null | undefined, url: URL) {
   const room = need_room(room_id);
   const from_tv = room.tv_photos === 1 && url.searchParams.get('tv') === room.tv_code;
-  if (!from_tv && !(player && is_member(room.id, player.id))) error(403, 'To ni zate.');
+  if (!from_tv && !(player && is_member(room.id, player.id))) error(403, 'Ni dostopa.');
 }
 
 export function join_room(room_id: string, player_id: string) {

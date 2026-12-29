@@ -30,7 +30,7 @@
 
   function set_video(blob: Blob) {
     const mb = Math.ceil(blob.size / 1024 ** 2);
-    if (mb > MAX_MB) toast.show(`Video ima ${mb} MB, gre pa jih največ ${MAX_MB}. Posnemi krajšega.`);
+    if (mb > MAX_MB) toast.show(`Video ima ${mb} MB, največ je ${MAX_MB}.`);
     else set_media(blob, true);
   }
 
@@ -42,7 +42,7 @@
     try {
       await set_photo(await shrink(file));
     } catch {
-      toast.show('Te slike ne znam odpreti.');
+      toast.show('Slika se ne odpre.');
     }
   }
 
@@ -56,7 +56,7 @@
       text = '';
       set_media(null);
       open = false;
-      toast.show(processing ? 'Video se še stiska. Objavil se bo sam, to okno lahko zapreš.' : 'Incident je objavljen.');
+      toast.show(processing ? 'Video se stiska in se bo objavil sam.' : 'Incident je objavljen.');
       onsent();
     } catch (error) {
       toast.show(message_of(error));
@@ -69,7 +69,7 @@
 
 {#snippet publish()}
   <button class="btn" disabled={sending || (!media && !text.trim())} onclick={send}>
-    {sending ? `Pošiljam, ${Math.round(progress! * 100)} %` : 'Objavi'}
+    {sending ? `Nalaganje, ${Math.round(progress! * 100)} %` : 'Objavi'}
   </button>
 {/snippet}
 
@@ -81,7 +81,7 @@
     {:else}
       <img class="preview" src={media.url} alt="Tvoja slika incidenta" />
     {/if}
-    <button class="btn quiet" disabled={sending} onclick={() => set_media(null)}>Odstrani in izberi drugo</button>
+    <button class="btn quiet" disabled={sending} onclick={() => set_media(null)}>Odstrani</button>
   {:else}
     <div class="grid">
       <button class="btn outline" onclick={() => (camera = 'photo')}><span>📷</span>Slikaj</button>
@@ -94,9 +94,9 @@
   {/if}
   <label class="field">
     Kaj se je zgodilo?
-    <textarea bind:value={text} maxlength="280" rows="3" disabled={sending} placeholder="Ni nujno, če imaš dokaz."></textarea>
+    <textarea bind:value={text} maxlength="280" rows="3" disabled={sending} placeholder="Neobvezno, če dodaš sliko ali video."></textarea>
   </label>
-  <p class="dim">Vidijo vsi v sobi in na projektorju. Izbrišeš lahko kadarkoli.</p>
+  <p class="dim">Vidijo vsi v sobi in na projektorju.</p>
 </Dialog>
 
 <Camera

@@ -36,7 +36,7 @@
     {#if data.season}
       <a class="wrapped" href="/wrapped/{data.season}">
         <span>Tuga Wrapped {data.season}</span>
-        <small>Tvoje leto je pripravljeno. Poglej, kaj si naredil/a.</small>
+        <small>Tvoje leto v pijačah.</small>
       </a>
     {/if}
 
@@ -46,7 +46,7 @@
         <input bind:value={title} maxlength="40" required />
       </label>
       <button class="btn" disabled={creating}>Začni žurko</button>
-      <p class="dim">Prijatelji se pridružijo s QR kodo iz sobe.</p>
+      <p class="dim">Drugi se pridružijo s QR kodo v sobi.</p>
     </form>
 
     {#if data.rooms.length}
@@ -76,7 +76,7 @@
       <a class="btn quiet" href="/tv">Projektor</a>
     </nav>
   {:else}
-    <p>Zapisuj, kaj piješ ti in kaj pijejo prijatelji. Lestvica teče v živo, konec leta dobiš svoj Wrapped.</p>
+    <p>Zapisuj, kaj pijete. Lestvica je v živo, konec leta pride Wrapped.</p>
     <Onboarding ondone={() => refreshAll()} />
   {/if}
 </main>

@@ -42,6 +42,6 @@ export function end_session(cookies: Cookies) {
 }
 
 export function need_player(locals: App.Locals): Player {
-  if (locals.player === undefined) error(401, 'Najprej povej, kako ti je ime.');
+  if (locals.player === undefined) error(401, 'Najprej vpiši ime.');
   return locals.player;
 }

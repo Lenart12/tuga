@@ -20,7 +20,7 @@ export async function POST({ params, locals, request }: RequestEvent) {
   const type = find_type(room.id, type_id);
   if (ml !== undefined && !(Number.isFinite(ml) && ml >= 5 && ml <= 2000)) error(400, 'Neveljavna količina.');
   const ratio = type.mix ? (mix ?? mixes_of(player_id)[type.id] ?? type.mix.usual) : null;
-  if (type.mix && !type.mix.ratios.includes(ratio)) error(400, 'Tega razmerja ne poznam.');
+  if (type.mix && !type.mix.ratios.includes(ratio)) error(400, 'Neznano razmerje.');
   const abv = type.mix ? mixed_abv(type.mix, ratio) : type.abv;
   const now = Date.now();
   const when = Number.isFinite(ts) ? Math.min(now, Math.max(room.created, now - 86_400_000, ts)) : now;

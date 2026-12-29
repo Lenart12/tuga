@@ -4,6 +4,6 @@ import type { RequestEvent } from './$types';
 
 export function GET({ params }: RequestEvent) {
   const room = get_room_by_tv(params.code);
-  if (room === undefined) error(404, 'Ta koda ne kaže nobene žurke.');
+  if (room === undefined) error(404, 'Žurke s to kodo ni.');
   return Response.json(tv_state(room));
 }

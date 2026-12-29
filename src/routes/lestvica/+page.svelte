@@ -19,7 +19,7 @@
 <main class="page">
   <a class="btn quiet" href="/">← Na začetek</a>
   <h1>Lestvica</h1>
-  <p class="dim">Ti in vsi, s katerimi si že žural/a. {tab === 'xp' ? 'Level šteje za vedno.' : `Samo leto ${data.year}.`}</p>
+  <p class="dim">Vsi s tvojih žurk. {tab === 'xp' ? 'Leveli se ne ponastavijo.' : `Samo leto ${data.year}.`}</p>
   <div class="tabs" role="group" aria-label="Razvrsti po">
     {#each TABS as { id, label } (id)}
       <button aria-pressed={tab === id} onclick={() => (tab = id)}>{label}</button>

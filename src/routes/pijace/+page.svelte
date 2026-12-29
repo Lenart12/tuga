@@ -76,11 +76,11 @@
 <main class="page">
   <a class="btn quiet" href={data.back}>← {data.back === '/' ? 'Na začetek' : 'Nazaj na žurko'}</a>
   <h1>Moje pijače</h1>
-  <p>Kar dodaš tukaj, se na žurki pridruži skupnemu seznamu in lahko izbere vsak.</p>
+  <p>Na žurki jih lahko izbere vsak.</p>
 
   <details class="panel mixes">
     <summary>Moja razmerja mešanic</summary>
-    <p class="dim">Tako se zapišejo tvoje mešanice. Pri vsaki pijači lahko razmerje še spremeniš.</p>
+    <p class="dim">Velja, če ob zapisu ne izbereš drugega.</p>
     {#each DEFAULT_TYPES as type (type.id)}
       {#if type.mix}
         <h3>{type.emoji} {type.name}</h3>
@@ -96,7 +96,7 @@
         <button type="button" aria-pressed={form.category === id} onclick={() => choose(id as Category)}>{category.emoji} {category.label}</button>
       {/each}
     </div>
-    <label class="field">Ime<input bind:value={form.name} maxlength="24" placeholder="Dedkov šnops" required /></label>
+    <label class="field">Ime<input bind:value={form.name} maxlength="24" placeholder="Domači šnops" required /></label>
     <div class="two">
       <label class="field">Količina (ml)<input type="number" inputmode="numeric" bind:value={form.ml} min="5" max="2000" required /></label>
       <label class="field">Alkohol (%)<input type="number" inputmode="decimal" step="0.1" bind:value={form.abv} min="0" max="96" required /></label>
@@ -128,7 +128,7 @@
   {/if}
 
   <details class="panel">
-    <summary>Že na vsaki žurki ({DEFAULT_TYPES.length})</summary>
+    <summary>Na vsaki žurki ({DEFAULT_TYPES.length})</summary>
     <p>{DEFAULT_TYPES.map((t) => `${t.emoji} ${t.name}`).join(', ')}</p>
   </details>
 </main>

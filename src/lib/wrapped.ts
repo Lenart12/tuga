@@ -14,14 +14,14 @@ function persona_of(alcohol: Drink[], soft: Drink[], kinds: number, late: number
   const total = alcohol.length + soft.length;
   const share = (category: Category) => alcohol.filter((d) => d.category === category).length / (alcohol.length || 1);
   if (soft.length / total >= 0.5)
-    return { name: 'Vodni duh', emoji: '🐟', why: 'Vsaj polovica tvojih pijač je bila brez alkohola.' };
-  if (kinds >= 12) return { name: 'Degustator', emoji: '🧐', why: `Letos si preizkusil/a ${kinds} različnih pijač.` };
-  if (late >= 0.35) return { name: 'Zadnji pri šanku', emoji: '🦉', why: 'Velik del pijač je prišel na vrsto po drugi zjutraj.' };
-  if (share('kratko') >= 0.4) return { name: 'Kratki stik', emoji: '⚡', why: 'Kratko in jedrnato, skoraj vsaka druga.' };
-  if (share('vino') >= 0.5) return { name: 'Vinski filozof', emoji: '🍇', why: 'Večina tvojih misli se je začela z vinom.' };
-  if (share('pivo') >= 0.5) return { name: 'Čuvaj soda', emoji: '🛢️', why: 'Pivo je bilo tvoj odgovor na večino vprašanj.' };
-  if (share('mesano') >= 0.4) return { name: 'Dežnikar', emoji: '🍹', why: 'Najraje z ledom, slamico in dežnikom.' };
-  return { name: 'Kameleon', emoji: '🦎', why: 'Piješ tisto, kar pije miza.' };
+    return { name: 'Akvarij', emoji: '🐟', why: 'Vsaj polovica pijač brez alkohola.' };
+  if (kinds >= 12) return { name: 'Cel cenik', emoji: '🧾', why: `Različnih pijač: ${kinds}.` };
+  if (late >= 0.35) return { name: 'Fajrunt', emoji: '🦉', why: 'Več kot tretjina pijač po drugi zjutraj.' };
+  if (share('kratko') >= 0.4) return { name: 'Kratki stik', emoji: '⚡', why: 'Vsaj dve od petih z alkoholom sta bili kratki.' };
+  if (share('vino') >= 0.5) return { name: 'Trta', emoji: '🍇', why: 'Vsaj vsaka druga z alkoholom je bila vino.' };
+  if (share('pivo') >= 0.5) return { name: 'Sod', emoji: '🛢️', why: 'Vsaj vsaka druga z alkoholom je bila pivo.' };
+  if (share('mesano') >= 0.4) return { name: 'Slamica', emoji: '🍹', why: 'Vsaj dve od petih z alkoholom sta bili mešani.' };
+  return { name: 'Švedska miza', emoji: '🍽️', why: 'Od vsega malo.' };
 }
 
 export interface WrappedInput {

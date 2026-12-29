@@ -31,10 +31,10 @@ export async function POST({ params, locals, request }: RequestEvent) {
     fs.readSync(fd, head, 0, 12, 0);
     fs.closeSync(fd);
     const kind = media_type_of(head);
-    if (kind === null) error(400, 'Te datoteke ne poznam. Dodaj sliko ali video.');
+    if (kind === null) error(400, 'To ni slika ali video.');
     if (kind.type.startsWith('video/')) {
       const state = await check_video(upload, kind.type);
-      if (state === 'broken') error(400, 'Tega videa ne znam prebrati. Poskusi z drugim.');
+      if (state === 'broken') error(400, 'Video je pokvarjen ali v neznanem zapisu.');
       if (state === 'convert') {
         const raw = `${crypto.randomUUID()}.raw`;
         fs.renameSync(upload, path.join(INCIDENT_DIR, raw));
