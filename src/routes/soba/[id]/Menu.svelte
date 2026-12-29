@@ -7,9 +7,11 @@
   import { XP_RULES } from '#lib/xp.ts';
 
   type Mode = 'auto' | 'on' | 'off';
-  let { open = $bindable(), state: live, me_id, mode, onmode }: {
+  let { open = $bindable(), state: live, empty, me_id, mode, onmode }: {
     open: boolean;
     state: RoomState;
+    /** Nothing is logged, so the host may close the party. */
+    empty: boolean;
     me_id: string;
     mode: Mode;
     onmode: (mode: Mode) => void;
@@ -21,6 +23,10 @@
     ['off', 'Nikoli'],
   ];
   const is_host = $derived(live.room.host_id === me_id);
+  let closing = $state(false);
+  $effect(() => {
+    if (!open) closing = false;
+  });
   const is_driver = $derived(live.players.some((p) => p.id === me_id && p.is_driver));
   const idle_guests = $derived(live.players.filter((p) => p.is_guest && p.drinks === 0));
 
@@ -95,6 +101,12 @@
         </button>
       {/each}
     </section>
+  {/if}
+
+  {#if is_host && empty}
+    <button class="btn {closing ? 'danger' : 'quiet'}" onclick={() => (closing ? attempt(api('DELETE', `/api/soba/${live.room.id}`)) : (closing = true))}>
+      {closing ? 'Res zaprem za vse?' : 'Zapri žurko'}
+    </button>
   {/if}
 </Dialog>
 

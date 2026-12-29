@@ -5,7 +5,7 @@ import { STARTER } from '../starter.ts';
 import { all, get, run } from './db.ts';
 import { clean_text } from './players.ts';
 
-type Row = Omit<MenuDrink, 'at_once'> & { at_once: number; added_by: string | null; removed: number };
+type Row = Omit<MenuDrink, 'at_once'> & { at_once: number; added_by: string | null; removed: number; changed: number };
 
 const COLUMNS = 'id, name, emoji, abv, mixer, ratio, ml, at_once';
 const from_row = ({ at_once, ...row }: Row): MenuDrink => ({ ...row, at_once: at_once === 1 });
@@ -21,11 +21,12 @@ export function need_drink(room_id: string, id: unknown): MenuDrink {
   return from_row(row);
 }
 
-export function add_drink(room_id: string, d: Recipe, added_by: string | null): string {
+/** A copy for another party keeps the time of the last change, so the newest version can be told apart. */
+export function add_drink(room_id: string, d: Recipe, added_by: string | null, changed = Date.now()): string {
   const id = crypto.randomUUID();
   run(
-    'INSERT INTO menu (id, room_id, added_by, name, emoji, abv, mixer, ratio, ml, at_once) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    id, room_id, added_by, d.name, d.emoji, d.abv, d.mixer, d.ratio, d.ml, Number(d.at_once)
+    'INSERT INTO menu (id, room_id, added_by, name, emoji, abv, mixer, ratio, ml, at_once, changed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    id, room_id, added_by, d.name, d.emoji, d.abv, d.mixer, d.ratio, d.ml, Number(d.at_once), changed
   );
   return id;
 }
@@ -33,10 +34,12 @@ export function add_drink(room_id: string, d: Recipe, added_by: string | null): 
 /** Changing a removed drink puts it back on the menu. */
 export function change_drink(id: string, d: Recipe) {
   run(
-    'UPDATE menu SET name = ?, emoji = ?, abv = ?, mixer = ?, ratio = ?, ml = ?, at_once = ?, removed = 0 WHERE id = ?',
-    d.name, d.emoji, d.abv, d.mixer, d.ratio, d.ml, Number(d.at_once), id
+    'UPDATE menu SET name = ?, emoji = ?, abv = ?, mixer = ?, ratio = ?, ml = ?, at_once = ?, removed = 0, changed = ? WHERE id = ?',
+    d.name, d.emoji, d.abv, d.mixer, d.ratio, d.ml, Number(d.at_once), Date.now(), id
   );
 }
+
+export const remove_drink = (id: string) => run('UPDATE menu SET removed = 1, changed = ? WHERE id = ?', Date.now(), id);
 
 export function same_name(room_id: string, name: string, except?: string) {
   return rows_of(room_id).find((row) => row.id !== except && normalize(row.name) === normalize(name));
@@ -58,16 +61,16 @@ export function start_menu(room_id: string, host_id: string) {
   for (const { name } of all<{ name: string }>('SELECT name FROM drinks WHERE room_id = ? AND deleted = 0', last.id))
     counts.set(normalize(name), (counts.get(normalize(name)) ?? 0) + 1);
   const count = (row: Row) => counts.get(normalize(row.name)) ?? 0;
-  for (const row of rows_of(last.id).filter((r) => r.removed === 0).sort((a, b) => count(b) - count(a))) add_drink(room_id, from_row(row), row.added_by);
+  for (const row of rows_of(last.id).filter((r) => r.removed === 0).sort((a, b) => count(b) - count(a))) add_drink(room_id, from_row(row), row.added_by, row.changed);
 }
 
-/** What a player added at other parties comes along, unless this menu already has it or somebody removed it. */
+/** What a player added at other parties comes along in its newest version, unless that was to remove it. */
 export function bring_own(room_id: string, player_id: string) {
   const known = new Set(rows_of(room_id).map((row) => normalize(row.name)));
-  for (const row of all<Row>('SELECT * FROM menu WHERE added_by = ? AND room_id <> ? AND removed = 0 ORDER BY rowid DESC', player_id, room_id)) {
+  for (const row of all<Row>('SELECT * FROM menu WHERE added_by = ? AND room_id <> ? ORDER BY changed DESC', player_id, room_id)) {
     if (known.has(normalize(row.name))) continue;
     known.add(normalize(row.name));
-    add_drink(room_id, from_row(row), player_id);
+    if (row.removed === 0) add_drink(room_id, from_row(row), player_id, row.changed);
   }
 }
 

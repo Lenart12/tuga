@@ -1,6 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { run } from '#lib/server/db.ts';
-import { change_drink, clean_drink, need_drink, same_name } from '#lib/server/menu.ts';
+import { change_drink, clean_drink, need_drink, remove_drink, same_name } from '#lib/server/menu.ts';
 import { announce, need_member, need_room } from '#lib/server/rooms.ts';
 import { need_player } from '#lib/server/session.ts';
 import type { RequestEvent } from './$types';
@@ -23,7 +22,7 @@ export async function PUT(event: RequestEvent) {
 
 export function DELETE(event: RequestEvent) {
   const { room, id } = need_access(event);
-  run('UPDATE menu SET removed = 1 WHERE id = ?', id);
+  remove_drink(id);
   announce(room, { kind: 'change' });
   return Response.json({ ok: true });
 }

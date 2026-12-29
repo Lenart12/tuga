@@ -30,7 +30,7 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS menu (
     id TEXT PRIMARY KEY, room_id TEXT NOT NULL, added_by TEXT, name TEXT NOT NULL, emoji TEXT NOT NULL,
     abv REAL NOT NULL, mixer TEXT, ratio TEXT, ml REAL NOT NULL,
-    at_once INTEGER NOT NULL DEFAULT 0, removed INTEGER NOT NULL DEFAULT 0
+    at_once INTEGER NOT NULL DEFAULT 0, removed INTEGER NOT NULL DEFAULT 0, changed INTEGER NOT NULL DEFAULT 0
   );
   CREATE INDEX IF NOT EXISTS menu_room ON menu (room_id);
   CREATE INDEX IF NOT EXISTS menu_added_by ON menu (added_by);

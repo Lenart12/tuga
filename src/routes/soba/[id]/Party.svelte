@@ -82,7 +82,8 @@
       if (me.level > before.level) level_up = { level: me.level, title: me.title };
       else if (level_up && me.level < level_up.level) level_up = null;
     } catch (error) {
-      if (error instanceof ApiError && error.status < 500) location.reload();
+      if (error instanceof ApiError && error.status === 404) location.href = '/';
+      else if (error instanceof ApiError && error.status < 500) location.reload();
     }
     loading = false;
     if (again) {
@@ -297,12 +298,14 @@
   onlog={log}
 />
 
-<Dialog bind:open={logged_open} title="Zapisano!" close="V redu" primary_close>
+<Dialog bind:open={logged_open} title="Na zdravje!" close="V redu" primary_close>
   {#if logged.length}
     <div class="logged">
       <span class="huge">{logged[0].emoji}</span>
       <p class="what">{logged[0].name}, {fmt_volume(logged[0].ml)}</p>
-      <p>{logged.map((d) => (d.player_id === me_id ? 'Ti' : player(d.player_id)?.name)).join(', ')}</p>
+      {#if logged.some((d) => d.player_id !== me_id)}
+        <p>{logged.map((d) => (d.player_id === me_id ? 'Ti' : player(d.player_id)!.name)).join(', ')}</p>
+      {/if}
       {#if logged[0].mix && logged.every((d) => d.mix === logged[0].mix)}<p>Razmerje {logged[0].mix}</p>{/if}
       {#if logged_xp > 0}<p class="gain">+{logged_xp} XP</p>{/if}
     </div>
@@ -315,7 +318,7 @@
 
 <Camera bind:open={camera_open} onphoto={add_photo} />
 
-<Dialog bind:open={() => level_open, (open) => { if (!open) level_up = null; }} title={level_up?.level === 100 ? 'Pitje boss!' : 'Nov level!'} close="Nazdravje">
+<Dialog bind:open={() => level_open, (open) => { if (!open) level_up = null; }} title={level_up?.level === 100 ? 'Pitje boss!' : 'Nov level!'} close="Na zdravje">
   {#if level_up}
     <div class="logged">
       <Face mood={1} size="11rem" />
@@ -329,7 +332,7 @@
   <img class="full" src="/slika/{photo_view}" alt="Pijača" />
 </Dialog>
 
-<Menu bind:open={menu_open} state={live} {me_id} {mode} onmode={set_mode} />
+<Menu bind:open={menu_open} state={live} empty={feed.length + live.processing.length + waiting.length === 0} {me_id} {mode} onmode={set_mode} />
 <IncidentSheet bind:open={incident_open} bind:progress={incident_progress} room_id={live.room.id} onsent={reload} />
 
 <style>
