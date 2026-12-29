@@ -70,7 +70,6 @@
       <LevelBar player={data.me} />
     </section>
     <nav>
-      <a class="btn quiet" href="/pijace">Moje pijače</a>
       <a class="btn quiet" href="/lestvica">Lestvica</a>
       <a class="btn quiet" href="/profil">Profil</a>
       <a class="btn quiet" href="/tv">Projektor</a>

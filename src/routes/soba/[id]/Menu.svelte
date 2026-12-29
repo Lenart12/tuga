@@ -96,8 +96,6 @@
       {/each}
     </section>
   {/if}
-
-  <a class="btn quiet" href="/pijace?nazaj=/soba/{live.room.id}">Moje pijače</a>
 </Dialog>
 
 <style>

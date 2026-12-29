@@ -26,14 +26,17 @@ db.exec(`
     PRIMARY KEY (room_id, player_id)
   );
   CREATE INDEX IF NOT EXISTS members_player ON members (player_id);
-  CREATE TABLE IF NOT EXISTS drink_types (
-    id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, name TEXT NOT NULL, emoji TEXT NOT NULL,
-    category TEXT NOT NULL, ml REAL NOT NULL, abv REAL NOT NULL, deleted INTEGER NOT NULL DEFAULT 0
+  -- Every party has its own menu.
+  CREATE TABLE IF NOT EXISTS menu (
+    id TEXT PRIMARY KEY, room_id TEXT NOT NULL, added_by TEXT, name TEXT NOT NULL, emoji TEXT NOT NULL,
+    abv REAL NOT NULL, mixer TEXT, ratio TEXT, ml REAL NOT NULL,
+    at_once INTEGER NOT NULL DEFAULT 0, removed INTEGER NOT NULL DEFAULT 0
   );
-  CREATE INDEX IF NOT EXISTS drink_types_owner ON drink_types (owner_id);
+  CREATE INDEX IF NOT EXISTS menu_room ON menu (room_id);
+  CREATE INDEX IF NOT EXISTS menu_added_by ON menu (added_by);
   CREATE TABLE IF NOT EXISTS drinks (
     id TEXT PRIMARY KEY, room_id TEXT NOT NULL, player_id TEXT NOT NULL, logged_by TEXT NOT NULL,
-    name TEXT NOT NULL, emoji TEXT NOT NULL, category TEXT NOT NULL, ml REAL NOT NULL, abv REAL NOT NULL,
+    name TEXT NOT NULL, emoji TEXT NOT NULL, ml REAL NOT NULL, abv REAL NOT NULL, mix TEXT,
     photo TEXT, ts INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0
   );
   CREATE INDEX IF NOT EXISTS drinks_room ON drinks (room_id, ts);
@@ -41,17 +44,14 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS drinks_logged ON drinks (logged_by);
   CREATE INDEX IF NOT EXISTS drinks_photo ON drinks (photo);
   -- ts is 0 until the incident is published, which for one with a video is after the upload.
+  -- raw is the uploaded video while it waits to be compressed, raw_tries how many times that was started.
   CREATE TABLE IF NOT EXISTS incidents (
     id TEXT PRIMARY KEY, room_id TEXT NOT NULL, player_id TEXT NOT NULL, text TEXT NOT NULL,
-    media TEXT, media_type TEXT, size INTEGER NOT NULL DEFAULT 0,
+    media TEXT, media_type TEXT, size INTEGER NOT NULL DEFAULT 0, raw TEXT, raw_tries INTEGER NOT NULL DEFAULT 0,
     ts INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0
   );
   CREATE INDEX IF NOT EXISTS incidents_room ON incidents (room_id, ts);
   CREATE INDEX IF NOT EXISTS incidents_media ON incidents (media);
-  CREATE TABLE IF NOT EXISTS mixes (
-    player_id TEXT NOT NULL, type_id TEXT NOT NULL, ratio TEXT NOT NULL,
-    PRIMARY KEY (player_id, type_id)
-  );
   CREATE TABLE IF NOT EXISTS drivers (
     room_id TEXT NOT NULL, player_id TEXT NOT NULL, since INTEGER NOT NULL, until INTEGER
   );
@@ -61,14 +61,6 @@ db.exec(`
     attempts INTEGER NOT NULL DEFAULT 0, sent INTEGER NOT NULL
   );
 `);
-function add_column(table: string, name: string, type: string) {
-  const exists = db.prepare(`PRAGMA table_info(${table})`).all().some((column) => column.name === name);
-  if (!exists) db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${type}`);
-}
-add_column('drinks', 'mix', 'TEXT');
-// The uploaded video while it waits to be compressed, and how many times that was started.
-add_column('incidents', 'raw', 'TEXT');
-add_column('incidents', 'raw_tries', 'INTEGER NOT NULL DEFAULT 0');
 
 export const all = <T>(sql: string, ...args: SQLInputValue[]) => db.prepare(sql).all(...args) as T[];
 export const get = <T>(sql: string, ...args: SQLInputValue[]) => db.prepare(sql).get(...args) as T | undefined;

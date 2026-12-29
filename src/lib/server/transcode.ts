@@ -49,9 +49,7 @@ export async function check_video(file: string, type: string): Promise<'ready' |
     const small = Math.min(video.width, video.height) <= MAX_SIDE && (fs.statSync(file).size * 8) / duration <= MAX_BITRATE;
     const common = type === 'video/mp4' && video.codec_name === 'h264' && video.pix_fmt === 'yuv420p' && !is_hdr(video);
     return small && common && (!audio || audio.codec_name === 'aac') ? 'ready' : 'convert';
-  } catch (error) {
-    // Without ffmpeg, as on a developer's computer, videos stay as they are.
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return 'ready';
+  } catch {
     return 'broken';
   }
 }

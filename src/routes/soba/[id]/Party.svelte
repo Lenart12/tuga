@@ -2,10 +2,10 @@
   import { onMount } from 'svelte';
   import { SvelteDate } from 'svelte/reactivity';
   import { flip } from 'svelte/animate';
-  import { api, ApiError, message_of, new_id } from '#lib/api.ts';
+  import { api, ApiError, message_of } from '#lib/api.ts';
   import Camera from '#lib/Camera.svelte';
   import Dialog from '#lib/Dialog.svelte';
-  import { fmt, fmt_volume, units_of, type DrinkType } from '#lib/drinks.ts';
+  import { fmt, fmt_volume, normalize, units_of, type MenuDrink } from '#lib/drinks.ts';
   import Face from '#lib/Face.svelte';
   import { watch } from '#lib/live.ts';
   import { queue, type Pending } from '#lib/queue.svelte.ts';
@@ -97,11 +97,11 @@
     const stop_watch = watch(live.room.id, async (event) => {
       await reload();
       if (event.kind === 'incident' && event.player_id !== me_id)
-        toast.show(`🚨 Nov incident! Poroča ${player(event.player_id!)?.name ?? 'neznanec'}.`);
+        toast.show(`🚨 Nov incident! Poroča ${player(event.player_id!)!.name}.`);
       if (event.kind !== 'drink' || event.player_id !== me_id || event.logged_by === me_id) return;
       const drink = live.drinks.find((d) => d.id === event.drink_id);
       if (!drink) return;
-      toast.show(`${player(drink.logged_by)?.name ?? 'Nekdo'} zapisuje tebi: ${drink.emoji} ${drink.name}, ${fmt_volume(drink.ml)}`, {
+      toast.show(`${player(drink.logged_by)!.name} zapisuje tebi: ${drink.emoji} ${drink.name}, ${fmt_volume(drink.ml)}`, {
         label: 'Ni res',
         run: () => undo([drink.id]),
       });
@@ -125,17 +125,18 @@
     sheet_open = true;
   }
 
-  function log(type: DrinkType, ml: number, players: string[], ratio: string | null) {
+  function log(drink: MenuDrink, players: string[], ml: number | null, ratio: string | null) {
     const ts = Date.now();
+    const usual = (id: string) => player(id)?.usual[normalize(drink.name)];
     const drinks = players.map((player_id) => ({
-      id: new_id(),
+      id: crypto.randomUUID(),
       room_id: live.room.id,
       player_id,
-      type_id: type.id,
-      ml,
-      mix: type.mix && (ratio ?? player(player_id)?.mixes[type.id] ?? type.mix.usual),
-      name: type.name,
-      emoji: type.emoji,
+      menu_id: drink.id,
+      ml: ml ?? usual(player_id)?.glasses[0] ?? drink.ml,
+      mix: drink.mixer ? (ratio ?? usual(player_id)?.ratio ?? drink.ratio) : null,
+      name: drink.name,
+      emoji: drink.emoji,
       ts,
       photo: first_photo ?? undefined,
     }));
@@ -231,7 +232,7 @@
       {/each}
       {#each feed as { id, drink: d, incident } (id)}
         {#if incident}
-          <Incident {incident} reporter={player(incident.player_id)?.name ?? 'neznanec'} time={time(incident.ts)}>
+          <Incident {incident} reporter={player(incident.player_id)!.name} time={time(incident.ts)}>
             {#if incident.player_id === me_id || live.room.host_id === me_id}
               {#if asking === id}
                 <button class="undo sure" onclick={() => remove_incident(id)}>Res?</button>
@@ -250,8 +251,8 @@
               <span class="emoji">{d.emoji}</span>
             {/if}
             <span class="name">
-              {player(d.player_id)?.name ?? 'Nekdo'}: {d.name}
-              <small>{fmt_volume(d.ml)}{d.mix ? `, ${d.mix}` : ''}, {time(d.ts)}{d.logged_by === d.player_id ? '' : `, zapis: ${player(d.logged_by)?.name ?? 'nekdo'}`}</small>
+              {player(d.player_id)!.name}: {d.name}
+              <small>{fmt_volume(d.ml)}{d.mix ? `, ${d.mix}` : ''}, {time(d.ts)}{d.logged_by === d.player_id ? '' : `, zapis: ${player(d.logged_by)!.name}`}</small>
             </span>
             {#if can_undo(d)}
               {#if asking === d.id}
@@ -289,8 +290,7 @@
   bind:photo={first_photo}
   preset={sheet_for}
   players={live.players}
-  drinks={live.drinks}
-  types={live.types}
+  menu={live.menu}
   room_id={live.room.id}
   {me_id}
   {stage}

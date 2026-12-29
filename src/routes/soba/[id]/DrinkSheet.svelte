@@ -1,97 +1,104 @@
 <script lang="ts">
   import { api, message_of } from '#lib/api.ts';
   import Camera from '#lib/Camera.svelte';
+  import Chips from '#lib/Chips.svelte';
   import Dialog from '#lib/Dialog.svelte';
-  import { CATEGORIES, fmt_volume, MAIN_IDS, normalize, sizes_of, type Category, type Drink, type DrinkType } from '#lib/drinks.ts';
-  import Ratio from '#lib/Ratio.svelte';
+  import { fmt_volume, glass_choices, GLASSES, nearest, normalize, parts_of, RATIOS, type MenuDrink } from '#lib/drinks.ts';
   import type { RoomPlayer } from '#lib/server/rooms.ts';
   import { toast } from '#lib/toast.svelte.ts';
+  import DrinkForm from './DrinkForm.svelte';
 
-  let { open = $bindable(), photo = $bindable(), preset, players, drinks, types, room_id, me_id, stage, onlog }: {
+  let { open = $bindable(), photo = $bindable(), preset, players, menu, room_id, me_id, stage, onlog }: {
     open: boolean;
     photo: string | null;
     /** Null asks who the drink is for first. */
     preset: string[] | null;
     players: RoomPlayer[];
-    drinks: Drink[];
-    types: DrinkType[];
+    menu: MenuDrink[];
     room_id: string;
     me_id: string;
     stage: number;
-    onlog: (type: DrinkType, ml: number, players: string[], ratio: string | null) => void;
+    /** Null leaves everybody their own usual glass or ratio. */
+    onlog: (drink: MenuDrink, players: string[], ml: number | null, ratio: string | null) => void;
   } = $props();
 
+  type Step = 'who' | 'drink' | 'all' | 'glass' | 'form';
+  let step = $state<Step>('drink');
   let picked = $state<string[]>([]);
-  let choosing_who = $state(false);
-  let show_all = $state(false);
   let adding_guest = $state(false);
   let guest_name = $state('');
-  let sizing = $state.raw<DrinkType | null>(null);
-  let sizing_since = 0;
-  /** Set only when changed for this one drink. Otherwise everybody gets their own usual ratio. */
-  let ratio = $state<string | null>(null);
   let camera_open = $state(false);
+  /** On the full list, tapping a drink changes it instead of logging it. */
+  let editing = $state(false);
+  /** The drink whose glass is being chosen, or which is being changed. */
+  let current = $state.raw<MenuDrink | null>(null);
+  let ratio = $state<string | null>(null);
+  let all_glasses = $state(false);
+  let shown_since = 0;
 
   $effect(() => {
     if (!open) return;
     picked = preset ?? [];
-    choosing_who = preset === null;
-    show_all = false;
-    adding_guest = false;
-    sizing = null;
+    step = preset === null ? 'who' : 'drink';
+    adding_guest = editing = false;
+    current = null;
   });
 
   const QUICK = [7, 4, 2];
-  /** The drinker's own favourites, then our main drinks, then what the room drinks. Soft drinks are only on the full list. */
-  const favourites = $derived.by(() => {
-    const own = new Map<string, number>();
-    const room = new Map<string, number>();
-    for (const d of drinks) {
-      const name = normalize(d.name);
-      room.set(name, (room.get(name) ?? 0) + 1);
-      if (picked.includes(d.player_id)) own.set(name, (own.get(name) ?? 0) + 1);
-    }
-    const score = (t: DrinkType) => {
-      const name = normalize(t.name);
-      const personal = t.owners?.some((o) => picked.includes(o)) ? 2 : 0;
-      return (own.get(name) ?? 0) * 1e6 + personal * 1e5 + (MAIN_IDS.has(t.id) ? 1e4 : 0) + (room.get(name) ?? 0);
-    };
-    return types
-      .filter((t) => t.category !== 'brez')
-      .map((t, i) => ({ t, i, score: score(t) }))
-      .sort((a, b) => b.score - a.score || a.i - b.i)
-      .slice(0, QUICK[stage])
-      .map(({ t }) => t);
+  const usual_of = (id: string, drink: MenuDrink) => players.find((p) => p.id === id)?.usual[normalize(drink.name)];
+  /** The drinkers' own favourites first, then the order of the menu. */
+  const sorted = $derived.by(() => {
+    const count = (drink: MenuDrink) => picked.reduce((sum, id) => sum + (usual_of(id, drink)?.count ?? 0), 0);
+    return menu.map((drink) => ({ drink, count: count(drink) })).sort((a, b) => b.count - a.count).map(({ drink }) => drink);
+  });
+  const strong = $derived(sorted.filter((d) => d.abv > 0));
+  const soft = $derived(sorted.filter((d) => d.abv === 0));
+
+  /** One value when all the drinkers share it, otherwise null. */
+  const shared = <T,>(values: T[]) => (new Set(values).size === 1 ? values[0] : null);
+  const usual_glass = (drink: MenuDrink) => shared(picked.map((id) => usual_of(id, drink)?.glasses[0] ?? drink.ml));
+  const usual_ratio = (drink: MenuDrink) => shared(picked.map((id) => usual_of(id, drink)?.ratio ?? drink.ratio));
+
+  const glasses = $derived.by(() => {
+    if (!current) return [];
+    const first = usual_glass(current) ?? current.ml;
+    const own = picked.length === 1 ? (usual_of(picked[0], current)?.glasses ?? []) : [];
+    const list = [...new Set([first, ...(stage === 2 ? own : []), ...(all_glasses ? GLASSES : glass_choices(first))])];
+    return stage === 2 && !all_glasses ? list.slice(0, 2) : list;
   });
 
-  const name_of = (id: string) => (id === me_id ? 'ti' : (players.find((p) => p.id === id)?.name ?? ''));
+  const name_of = (id: string) => (id === me_id ? 'ti' : players.find((p) => p.id === id)!.name);
+  const only_me = $derived(picked.length === 1 && picked[0] === me_id);
   const title = $derived(
-    sizing ? 'Koliko?' : choosing_who ? 'Kdo pije?' : picked.length === 1 && picked[0] === me_id ? 'Kaj piješ?' : `Pijača: ${picked.map(name_of).join(', ')}`
+    step === 'who' ? 'Kdo pije?'
+    : step === 'form' ? (current ? 'Uredi pijačo' : 'Nova pijača')
+    : step === 'glass' && current ? `${current.emoji} ${current.name}`
+    : editing ? 'Uredi meni'
+    : only_me ? 'Kaj piješ?'
+    : `Pijača: ${picked.map(name_of).join(', ')}`
   );
   const others_first = $derived([...players].sort((a, b) => Number(a.id === me_id) - Number(b.id === me_id)));
 
-  function choose(type: DrinkType) {
-    if (sizes_of(type).length === 1) return onlog(type, type.ml, picked, null);
-    sizing = type;
-    ratio = null;
-    sizing_since = Date.now();
-  }
-
-  function choose_size(ml: number) {
-    // The amounts appear under the finger, so the second half of a double tap must not pick one.
-    if (Date.now() - sizing_since > 400) onlog(sizing!, ml, picked, ratio);
-  }
-
-  const usual = $derived([...new Set(picked.map((id) => players.find((p) => p.id === id)?.mixes[sizing?.id ?? ''] ?? sizing?.mix?.usual))]);
-  const shown_ratio = $derived(ratio ?? (usual.length === 1 ? (usual[0] ?? null) : null));
-  const only_me = $derived(picked.length === 1 && picked[0] === me_id);
-
-  async function remember(type_id: string) {
-    try {
-      await api('PUT', '/api/mesanice', { type_id, ratio });
-    } catch (error) {
-      toast.show(message_of(error));
+  function choose(drink: MenuDrink, shortcut: boolean) {
+    if (editing) {
+      current = drink;
+      step = 'form';
+    } else if (drink.abv === 0 || (shortcut && drink.at_once)) onlog(drink, picked, null, null);
+    else {
+      current = drink;
+      ratio = null;
+      all_glasses = false;
+      shown_since = Date.now();
+      step = 'glass';
     }
+  }
+  /** The glasses appear under the finger, so the second half of a double tap must not pick one. */
+  const settled = () => Date.now() - shown_since > 400;
+
+  function saved(drink: MenuDrink | null, log: boolean) {
+    if (drink && log) return onlog(drink, picked, drink.ml, drink.ratio);
+    current = null;
+    step = 'all';
   }
 
   function toggle(id: string) {
@@ -111,101 +118,89 @@
   }
 </script>
 
-{#snippet tile(type: DrinkType)}
-  <button class="tile" onclick={() => choose(type)}>
-    <span class="emoji">{type.emoji}</span>
-    <span class="label">{type.name}{#if type.owners}<small>{fmt_volume(type.ml)}</small>{/if}</span>
+{#snippet tile(drink: MenuDrink, shortcut: boolean)}
+  <button class={['tile', { editing }]} onclick={() => choose(drink, shortcut)}>
+    <span class="emoji">{drink.emoji}</span>
+    <span class="label">{drink.name}{#if shortcut && drink.at_once}<small>{fmt_volume(usual_glass(drink) ?? drink.ml)}</small>{:else if editing}<small>uredi</small>{/if}</span>
   </button>
 {/snippet}
 
 {#snippet next()}
-  {#if choosing_who && !adding_guest}
-    <button class="btn" disabled={picked.length === 0} onclick={() => (choosing_who = false)}>
+  {#if step === 'who' && !adding_guest}
+    <button class="btn" disabled={picked.length === 0} onclick={() => (step = 'drink')}>
       {picked.length > 1 ? `Runda za ${picked.length}` : 'Naprej'}
     </button>
   {/if}
 {/snippet}
 
 <Dialog bind:open {title} footer={next}>
-  {#if choosing_who}
-    {#if adding_guest}
-      <form class="stack" onsubmit={add_guest}>
-        <label class="field">
-          Ime (za nekoga brez telefona)
-          <input bind:value={guest_name} maxlength="20" required />
-        </label>
-        <button class="btn">Dodaj</button>
-        <button class="btn quiet" type="button" onclick={() => (adding_guest = false)}>Prekliči</button>
-      </form>
-    {:else}
-      <p>Za rundo izberi več ljudi.</p>
-      <div class="grid">
-        {#each others_first as p (p.id)}
-          <button class="tile who" aria-pressed={picked.includes(p.id)} onclick={() => toggle(p.id)}>
-            <span class="emoji">{picked.includes(p.id) ? '✅' : p.emoji}</span>
-            <span class="label">{p.id === me_id ? 'Jaz' : p.name}</span>
-          </button>
-        {/each}
-        <button class="tile" onclick={() => (adding_guest = true)}>
-          <span class="emoji">➕</span><span class="label">Nekdo drug</span>
+  {#if step === 'who' && adding_guest}
+    <form class="stack" onsubmit={add_guest}>
+      <label class="field">
+        Ime (za nekoga brez telefona)
+        <input bind:value={guest_name} maxlength="20" required />
+      </label>
+      <button class="btn">Dodaj</button>
+      <button class="btn quiet" type="button" onclick={() => (adding_guest = false)}>Prekliči</button>
+    </form>
+  {:else if step === 'who'}
+    <p>Za rundo izberi več ljudi.</p>
+    <div class="grid">
+      {#each others_first as p (p.id)}
+        <button class="tile who" aria-pressed={picked.includes(p.id)} onclick={() => toggle(p.id)}>
+          <span class="emoji">{picked.includes(p.id) ? '✅' : p.emoji}</span>
+          <span class="label">{p.id === me_id ? 'Jaz' : p.name}</span>
         </button>
-      </div>
+      {/each}
+      <button class="tile" onclick={() => (adding_guest = true)}>
+        <span class="emoji">➕</span><span class="label">Nekdo drug</span>
+      </button>
+    </div>
+  {:else if step === 'form'}
+    <DrinkForm drink={current} {room_id} onsaved={saved} oncancel={() => saved(null, false)} />
+  {:else if step === 'glass' && current}
+    {const drink = $derived(current)}
+    {#if drink.mixer}
+      <Chips
+        label={parts_of(drink)}
+        note={ratio === null && usual_ratio(drink) === null ? 'vsak po svoje' : undefined}
+        options={nearest(RATIOS, usual_ratio(drink) ?? drink.ratio!)}
+        value={ratio ?? usual_ratio(drink)}
+        onpick={(r) => { if (settled()) ratio = r; }}
+      />
     {/if}
-  {:else if sizing}
-    {#if sizing.mix}
-      <Ratio mix={sizing.mix} value={shown_ratio} onpick={(picked_ratio) => { if (Date.now() - sizing_since > 400) ratio = picked_ratio; }} />
-    {/if}
-    <div class="grid stage-2">
-      {#each sizes_of(sizing) as { label, ml } (ml)}
-        <button class="tile" onclick={() => choose_size(ml)}>
-          <span class="emoji">{sizing.emoji}</span>
-          <span class="label">{label}<small>{sizing.name}, {fmt_volume(ml)}</small></span>
+    <div class={['glasses', { drunk: stage === 2 }]}>
+      {#each glasses as ml (ml)}
+        <button class={['glass', { usual: ml === usual_glass(drink) }]} onclick={() => { if (settled()) onlog(drink, picked, ml, ratio); }}>
+          {fmt_volume(ml)}{#if ml === usual_glass(drink)}<small>običajno</small>{/if}
         </button>
       {/each}
     </div>
-    {#if ratio && only_me && ratio !== usual[0]}
-      <button class="btn quiet" onclick={() => remember(sizing!.id)}>Zapomni si {ratio}</button>
-    {:else if ratio && only_me}
-      <p class="dim">{ratio} je shranjeno kot običajno.</p>
-    {/if}
-    <button class="btn quiet" onclick={() => (sizing = null)}>Druga pijača</button>
+    {#if !all_glasses}<button class="btn quiet" onclick={() => (all_glasses = true)}>Drug kozarec</button>{/if}
+    <button class="btn quiet" onclick={() => (step = 'drink')}>Druga pijača</button>
+  {:else if step === 'all'}
+    <button class="btn" onclick={() => { current = null; step = 'form'; }}>+ Nova pijača</button>
+    <div class="grid">
+      {#each [...strong, ...soft] as drink (drink.id)}{@render tile(drink, false)}{/each}
+    </div>
+    <button class="btn quiet" onclick={() => (editing = !editing)}>{editing ? 'Končaj urejanje' : 'Uredi meni'}</button>
   {:else}
-    {#if !show_all}
-      <div class="grid stage-{stage}">
-        {#each favourites as type (type.id)}
-          {#if type.direct}
-            <button class="tile" onclick={() => onlog(type, type.ml, picked, null)}>
-              <span class="emoji">{type.emoji}</span><span class="label">{type.direct}</span>
-            </button>
-          {:else}
-            {@render tile(type)}
-          {/if}
-        {/each}
-        {#if stage === 0}
-          <button class="tile" onclick={() => (show_all = true)}>
-            <span class="emoji">📋</span><span class="label">Vse pijače</span>
-          </button>
-        {/if}
-      </div>
-    {/if}
-
+    <div class="grid stage-{stage}">
+      {#each strong.slice(0, QUICK[stage]) as drink (drink.id)}{@render tile(drink, true)}{/each}
+      {#if stage === 0}
+        <button class="tile" onclick={() => (step = 'all')}>
+          <span class="emoji">📋</span><span class="label">Vse pijače</span>
+        </button>
+      {/if}
+    </div>
     {#if photo}
       <img class="preview" src={photo} alt="Tvoja slika" />
       <p>Kaj je na sliki?</p>
-    {:else if stage < 2 && !show_all}
+    {:else if stage < 2}
       <button class="btn quiet" onclick={() => (camera_open = true)}>📷 Najprej slikaj</button>
     {/if}
-
-    {#if show_all}
-      {#each Object.entries(CATEGORIES) as [id, category] (id)}
-        <h2>{category.label}</h2>
-        <div class="grid">
-          {#each types.filter((t) => t.category === (id as Category)) as type (type.id)}{@render tile(type)}{/each}
-        </div>
-      {/each}
-      <a class="btn quiet" href="/pijace?nazaj=/soba/{room_id}">Dodaj svojo pijačo</a>
-    {:else if stage > 0}
-      <button class="btn quiet" onclick={() => (show_all = true)}>Vse pijače</button>
+    {#if stage > 0}
+      <button class="btn quiet" onclick={() => (step = 'all')}>Vse pijače</button>
     {/if}
   {/if}
 </Dialog>
@@ -233,6 +228,9 @@
     background: var(--panel);
     text-align: center;
     user-select: none;
+  }
+  .tile.editing {
+    border: 4px dashed var(--beer);
   }
   .tile:active {
     background: var(--beer);
@@ -271,6 +269,40 @@
   .stage-2 .label {
     font-size: 1.7rem;
   }
+  .glasses {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.9rem;
+  }
+  .glass:first-child,
+  .drunk .glass {
+    grid-column: 1 / -1;
+  }
+  .glass {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 4.2rem;
+    padding: 0.5rem 1.2rem;
+    border: 4px solid var(--line);
+    border-radius: 1.2rem;
+    background: var(--panel);
+    font-size: 1.5rem;
+    font-weight: 750;
+  }
+  .glass:active {
+    background: var(--beer);
+    color: var(--bg);
+  }
+  .glass small {
+    font-size: 1rem;
+    font-weight: 500;
+  }
+  .drunk .glass {
+    min-height: 7rem;
+    font-size: 2rem;
+  }
+  .usual,
   .who[aria-pressed='true'] {
     border-color: var(--beer);
     background: var(--panel-2);

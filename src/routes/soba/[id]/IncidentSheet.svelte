@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { api, message_of, new_id, upload } from '#lib/api.ts';
+  import { api, message_of, upload } from '#lib/api.ts';
   import Camera from '#lib/Camera.svelte';
   import Dialog from '#lib/Dialog.svelte';
   import { shrink } from '#lib/photo.ts';
@@ -47,7 +47,7 @@
   }
 
   async function send() {
-    id ??= new_id();
+    id ??= crypto.randomUUID();
     progress = 0;
     try {
       await api('POST', `/api/soba/${room_id}/incident`, { id, text, has_media: media !== null });

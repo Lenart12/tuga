@@ -1,9 +1,10 @@
 import crypto from 'node:crypto';
 import { error } from '@sveltejs/kit';
-import { DEFAULT_TYPES, merge_types, units_of, type Drink, type DrinkType } from '../drinks.ts';
+import { learn, units_of, type Drink } from '../drinks.ts';
 import { all, get, run } from './db.ts';
 import { incidents_of_room, processing_in_room } from './incidents.ts';
-import { drinks_of_room, is_on_shift, mixes_of, plain, player_card, type Player } from './players.ts';
+import { bring_own, menu_of, start_menu } from './menu.ts';
+import { drinks_of_player, drinks_of_room, is_on_shift, plain, player_card, type Player } from './players.ts';
 
 export interface Room {
   id: string;
@@ -50,6 +51,7 @@ export function need_media_access(room_id: string, player: Player | null | undef
 
 export function join_room(room_id: string, player_id: string) {
   run('INSERT OR IGNORE INTO members (room_id, player_id, joined) VALUES (?, ?, ?)', room_id, player_id, Date.now());
+  bring_own(room_id, player_id);
 }
 
 export function create_room(title: string, host_id: string): Room {
@@ -60,6 +62,7 @@ export function create_room(title: string, host_id: string): Room {
   do tv_code = Array.from({ length: 6 }, () => pick(TV_ALPHABET)).join('');
   while (get_room_by_tv(tv_code));
   run('INSERT INTO rooms (id, title, host_id, tv_code, created) VALUES (?, ?, ?, ?, ?)', id, title, host_id, tv_code, Date.now());
+  start_menu(id, host_id);
   join_room(id, host_id);
   return get_room(id)!;
 }
@@ -75,32 +78,6 @@ export const guests_of = (room_id: string) =>
     .filter((p) => p.is_guest)
     .map(({ id, name, emoji }) => ({ id, name, emoji }));
 
-function room_types(room_id: string): DrinkType[] {
-  return merge_types(
-    plain(
-      all<DrinkType & { owner_id: string }>(
-        `SELECT t.id, t.name, t.emoji, t.category, t.ml, t.abv, t.owner_id
-         FROM drink_types t JOIN members m ON m.player_id = t.owner_id
-         WHERE m.room_id = ? AND t.deleted = 0 ORDER BY t.rowid`,
-        room_id
-      )
-    )
-  );
-}
-
-/** Deleted types still resolve, because a phone without signal may send them late. */
-export function find_type(room_id: string, type_id: string): DrinkType {
-  const type =
-    DEFAULT_TYPES.find((t) => t.id === type_id) ??
-    get<DrinkType>(
-      `SELECT t.* FROM drink_types t JOIN members m ON m.player_id = t.owner_id WHERE m.room_id = ? AND t.id = ?`,
-      room_id,
-      type_id
-    );
-  if (type === undefined) error(404, 'Te pijače ni na seznamu.');
-  return type;
-}
-
 function room_players(room_id: string, drinks: Drink[]) {
   return members_of(room_id).map((member) => {
     const { by_drink, ...card } = player_card(member);
@@ -113,8 +90,7 @@ function room_players(room_id: string, drinks: Drink[]) {
       // Own drinks, and for a driver also the assists for the drinks of others.
       room_xp: drinks.reduce((sum, d) => sum + (by_drink[d.id] ?? 0), 0),
       is_driver: is_on_shift(room_id, member.id),
-      mixes: mixes_of(member.id),
-      last_ts: own[0]?.ts ?? 0,
+      usual: learn(drinks_of_player(member.id)),
     };
   });
 }
@@ -127,7 +103,7 @@ export function room_state(room: Room) {
     drinks: drinks.slice(0, 200),
     incidents: incidents_of_room(room.id, 100),
     processing: processing_in_room(room.id),
-    types: room_types(room.id),
+    menu: menu_of(room.id),
   };
 }
 

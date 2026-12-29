@@ -14,6 +14,11 @@
 
   let dialog: HTMLDialogElement;
 
+  // A new title means a new step, which starts at the top.
+  $effect(() => {
+    if (title) dialog.scrollTo(0, 0);
+  });
+
   $effect(() => {
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();

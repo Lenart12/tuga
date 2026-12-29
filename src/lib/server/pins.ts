@@ -27,19 +27,15 @@ export async function send_pin(email: string) {
   const pin = String(crypto.randomInt(1_000_000)).padStart(6, '0');
   run('INSERT OR REPLACE INTO pins (email, hash, expires, attempts, sent) VALUES (?, ?, ?, 0, ?)', email, hash(email, pin), now + TTL, now);
 
-  if (!process.env.SMTP_HOST) {
-    console.log(`Koda za ${email}: ${pin} (SMTP_HOST ni nastavljen)`);
-    return;
-  }
   await nodemailer
     .createTransport({
       host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT || 587),
+      port: Number(process.env.SMTP_PORT),
       secure: process.env.SMTP_SECURE === 'true',
-      auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
+      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
     })
     .sendMail({
-      from: process.env.EMAIL_FROM || 'Tuga <no-reply@localhost>',
+      from: process.env.EMAIL_FROM,
       to: email,
       subject: `${pin} je tvoja koda za Tugo`,
       text: `Tvoja koda: ${pin}\n\nVelja 15 minut. Če je ne pričakuješ, sporočilo prezri.`,

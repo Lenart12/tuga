@@ -35,12 +35,5 @@ export function upload(url: string, body: Blob, on_progress: (share: number) => 
   });
 }
 
-/** randomUUID needs HTTPS, and a home server on the local network may not have it. */
-export function new_id() {
-  if (crypto.randomUUID) return crypto.randomUUID();
-  const hex = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-}
-
 export const message_of = (error: unknown) =>
   error instanceof ApiError ? error.message : 'Ni signala. Poskusi znova.';

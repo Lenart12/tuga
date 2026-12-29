@@ -69,7 +69,7 @@
       news.push({ emoji: leader.emoji, title: 'Novo vodstvo', text: leader.name });
     const seen = Math.max(0, ...before.incidents.map((i) => i.ts));
     for (const incident of after.incidents.filter((i) => i.ts > seen).reverse())
-      news.push({ emoji: '🚨', title: 'Incident', text: `Poroča ${after.players.find((p) => p.id === incident.player_id)?.name ?? 'neznanec'}`, incident });
+      news.push({ emoji: '🚨', title: 'Incident', text: `Poroča ${after.players.find((p) => p.id === incident.player_id)!.name}`, incident });
     banners = [...banners, ...news];
   }
 
@@ -156,7 +156,7 @@
             <span class="big">{last.emoji}</span>
           {/if}
           <figcaption>
-            <strong>{person(last.player_id)?.name ?? 'Nekdo'}</strong>
+            <strong>{person(last.player_id)!.name}</strong>
             {last.emoji} {last.name}
           </figcaption>
         </figure>

@@ -1,4 +1,4 @@
-import { normalize, units_of, type Category, type Drink } from './drinks.ts';
+import { kind_of, normalize, units_of, type Drink, type Kind } from './drinks.ts';
 import { night_of } from './xp.ts';
 
 const hour_format = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Ljubljana', hour: '2-digit', hourCycle: 'h23' });
@@ -12,7 +12,7 @@ export interface Persona {
 
 function persona_of(alcohol: Drink[], soft: Drink[], kinds: number, late: number): Persona {
   const total = alcohol.length + soft.length;
-  const share = (category: Category) => alcohol.filter((d) => d.category === category).length / (alcohol.length || 1);
+  const share = (kind: Kind) => alcohol.filter((d) => kind_of(d) === kind).length / (alcohol.length || 1);
   if (soft.length / total >= 0.5)
     return { name: 'Vodni duh', emoji: '🐟', why: 'Vsaj polovica tvojih pijač je bila brez alkohola.' };
   if (kinds >= 12) return { name: 'Degustator', emoji: '🧐', why: `Letos si preizkusil/a ${kinds} različnih pijač.` };
@@ -56,7 +56,7 @@ export function build_wrapped(year: number, input: WrappedInput) {
       date,
       units: list.reduce((sum, d) => sum + units_of(d), 0),
       count: list.length,
-      room: input.rooms[list[0].room_id] ?? '',
+      room: input.rooms[list[0].room_id],
       last: list.at(-1)!.ts,
     }))
     .sort((a, b) => b.units - a.units || b.count - a.count)[0];

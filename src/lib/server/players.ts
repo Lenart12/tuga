@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { error } from '@sveltejs/kit';
-import type { Drink, DrinkType } from '../drinks.ts';
+import type { Drink } from '../drinks.ts';
 import { compute_xp, level_progress, night_of, title_of, type Shift } from '../xp.ts';
 import { all, get, run, transaction } from './db.ts';
 
@@ -27,7 +27,7 @@ export function create_player(name: string, emoji: string, is_guest = false): Pl
   return get_player(id)!;
 }
 
-const DRINK_COLUMNS = 'id, room_id, player_id, logged_by, name, emoji, category, ml, abv, photo, mix, ts';
+const DRINK_COLUMNS = 'id, room_id, player_id, logged_by, name, emoji, ml, abv, mix, photo, ts';
 /** node:sqlite rows have no prototype, which SvelteKit refuses to serialize. */
 export const plain = <T extends object>(rows: T[]): T[] => rows.map((row) => ({ ...row }));
 
@@ -54,12 +54,6 @@ export function is_on_shift(room_id: string, player_id: string) {
   return open.some((s) => night_of(s.since) === night_of(Date.now()));
 }
 
-/** The player's own usual ratios, by drink type. */
-export const mixes_of = (player_id: string): Record<string, string> =>
-  Object.fromEntries(
-    all<{ type_id: string; ratio: string }>('SELECT type_id, ratio FROM mixes WHERE player_id = ?', player_id).map((m) => [m.type_id, m.ratio])
-  );
-
 export function player_card(player: Pick<Player, 'id' | 'name' | 'emoji'>) {
   const xp = player_xp(player.id);
   const progress = level_progress(xp.total);
@@ -74,14 +68,6 @@ export function player_card(player: Pick<Player, 'id' | 'name' | 'emoji'>) {
   };
 }
 
-export const personal_types = (player_id: string) =>
-  plain(
-    all<DrinkType>(
-      'SELECT id, name, emoji, category, ml, abv FROM drink_types WHERE owner_id = ? AND deleted = 0 ORDER BY rowid',
-      player_id
-    )
-  );
-
 /** Moves everything from one player to another: a guest who got a phone, or a second device after sign-in. */
 export function merge_players(from: string, to: string) {
   if (from === to) return;
@@ -89,10 +75,8 @@ export function merge_players(from: string, to: string) {
     run('UPDATE drinks SET player_id = ? WHERE player_id = ?', to, from);
     run('UPDATE drinks SET logged_by = ? WHERE logged_by = ?', to, from);
     run('UPDATE incidents SET player_id = ? WHERE player_id = ?', to, from);
-    run('UPDATE drink_types SET owner_id = ? WHERE owner_id = ?', to, from);
+    run('UPDATE menu SET added_by = ? WHERE added_by = ?', to, from);
     run('UPDATE drivers SET player_id = ? WHERE player_id = ?', to, from);
-    run('INSERT OR IGNORE INTO mixes SELECT ?, type_id, ratio FROM mixes WHERE player_id = ?', to, from);
-    run('DELETE FROM mixes WHERE player_id = ?', from);
     run('UPDATE rooms SET host_id = ? WHERE host_id = ?', to, from);
     run('INSERT OR IGNORE INTO members SELECT room_id, ?, joined FROM members WHERE player_id = ?', to, from);
     run('DELETE FROM members WHERE player_id = ?', from);
