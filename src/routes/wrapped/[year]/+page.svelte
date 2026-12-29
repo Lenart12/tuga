@@ -289,7 +289,7 @@
     margin: 0 auto;
   }
   nav .btn {
-    min-height: 5rem;
+    min-height: 4rem;
     background: var(--ink);
     color: var(--back);
   }

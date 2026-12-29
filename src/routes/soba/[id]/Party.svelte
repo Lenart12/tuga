@@ -4,7 +4,7 @@
   import { flip } from 'svelte/animate';
   import { api, ApiError, message_of, new_id } from '#lib/api.ts';
   import Dialog from '#lib/Dialog.svelte';
-  import { fmt, units_of, type DrinkType } from '#lib/drinks.ts';
+  import { fmt, fmt_volume, units_of, type DrinkType } from '#lib/drinks.ts';
   import Face from '#lib/Face.svelte';
   import { watch } from '#lib/live.ts';
   import { shrink } from '#lib/photo.ts';
@@ -57,11 +57,6 @@
   });
   const mood = $derived([0.01, 3, 6, 10].filter((limit) => recent_units >= limit).length);
   const stage = $derived(mode === 'on' ? 2 : mode === 'off' ? 0 : recent_units >= 8 ? 2 : recent_units >= 4 ? 1 : 0);
-  const thirsty = $derived.by(() => {
-    const own = live.drinks.filter((d) => d.player_id === me_id);
-    const last_soft = own.findIndex((d) => d.abv === 0);
-    return (last_soft === -1 ? own.length : last_soft) >= 3;
-  });
 
   const feed = $derived(
     [
@@ -102,7 +97,7 @@
       if (event.kind !== 'drink' || event.player_id !== me_id || event.logged_by === me_id) return;
       const drink = live.drinks.find((d) => d.id === event.drink_id);
       if (!drink) return;
-      toast.show(`${player(drink.logged_by)?.name ?? 'Nekdo'} zapisuje tebi: ${drink.emoji} ${drink.name}`, {
+      toast.show(`${player(drink.logged_by)?.name ?? 'Nekdo'} zapisuje tebi: ${drink.emoji} ${drink.name}, ${fmt_volume(drink.ml)}`, {
         label: 'Ni res',
         run: () => undo([drink.id]),
       });
@@ -126,13 +121,14 @@
     sheet_open = true;
   }
 
-  function log(type: DrinkType, players: string[]) {
+  function log(type: DrinkType, ml: number, players: string[]) {
     const ts = Date.now();
     const drinks = players.map((player_id) => ({
       id: new_id(),
       room_id: live.room.id,
       player_id,
       type_id: type.id,
+      ml,
       name: type.name,
       emoji: type.emoji,
       ts,
@@ -249,7 +245,7 @@
             {/if}
             <span class="name">
               {player(d.player_id)?.name ?? 'Nekdo'}: {d.name}
-              <small>{time(d.ts)}{d.logged_by === d.player_id ? '' : `, zapis: ${player(d.logged_by)?.name ?? 'prijatelj'}`}</small>
+              <small>{fmt_volume(d.ml)}, {time(d.ts)}{d.logged_by === d.player_id ? '' : `, zapis: ${player(d.logged_by)?.name ?? 'prijatelj'}`}</small>
             </span>
             {#if can_undo(d)}
               {#if asking === d.id}
@@ -292,7 +288,6 @@
   room_id={live.room.id}
   {me_id}
   {stage}
-  {thirsty}
   onlog={log}
 />
 
@@ -300,7 +295,7 @@
   {#if logged.length}
     <div class="logged">
       <span class="huge">{logged[0].emoji}</span>
-      <p class="what">{logged[0].name}</p>
+      <p class="what">{logged[0].name}, {fmt_volume(logged[0].ml)}</p>
       <p>{logged.map((d) => (d.player_id === me_id ? 'Ti' : player(d.player_id)?.name)).join(', ')}</p>
       {#if logged_xp > 0}<p class="gain">+{logged_xp} XP</p>{/if}
     </div>
@@ -354,8 +349,8 @@
   .square {
     display: grid;
     place-items: center;
-    width: 3.4rem;
-    height: 3.4rem;
+    width: 3rem;
+    height: 3rem;
     border: 0;
     border-radius: 1rem;
     background: var(--panel-2);
@@ -376,7 +371,7 @@
     gap: 0.4rem;
   }
   .tabs button {
-    min-height: 3.2rem;
+    min-height: 3rem;
     padding: 0;
     border: 0;
     border-bottom: 5px solid var(--line);
@@ -532,20 +527,20 @@
   .actions {
     display: grid;
     grid-template-columns: 1.25fr 1fr;
-    gap: 1rem;
-    padding: 0.8rem 1rem 0;
+    gap: 0.8rem;
+    padding: 0.7rem 1rem 0;
   }
   .actions .btn {
-    min-height: 5rem;
+    min-height: 4rem;
   }
   .actions .btn:first-child {
     font: 400 1.7rem/1 var(--display);
   }
   .incident {
     width: calc(100% - 2rem);
-    min-height: 3.4rem;
+    min-height: 3rem;
     margin: 0.7rem 1rem 0;
-    font-size: 1.15rem;
+    font-size: 1.05rem;
   }
 
   .logged {

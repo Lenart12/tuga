@@ -34,12 +34,12 @@ export async function send_pin(email: string) {
   await nodemailer
     .createTransport({
       host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT ?? 587),
+      port: Number(process.env.SMTP_PORT || 587),
       secure: process.env.SMTP_SECURE === 'true',
       auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
     })
     .sendMail({
-      from: process.env.EMAIL_FROM ?? 'Tuga <no-reply@localhost>',
+      from: process.env.EMAIL_FROM || 'Tuga <no-reply@localhost>',
       to: email,
       subject: `${pin} je tvoja koda za Tugo`,
       text: `Tvoja koda: ${pin}\n\nVelja 15 minut. Če je nisi zahteval/a, sporočilo prezri.`,

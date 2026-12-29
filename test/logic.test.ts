@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_TYPES, merge_types, plural, units_of, type Drink } from '../src/lib/drinks.ts';
+import { DEFAULT_TYPES, fmt_volume, merge_types, plural, sizes_of, units_of, type Drink } from '../src/lib/drinks.ts';
 import { compute_xp, level_of, night_of, xp_for_level } from '../src/lib/xp.ts';
 import { build_wrapped, wrapped_season } from '../src/lib/wrapped.ts';
 
@@ -60,10 +60,21 @@ test('personal lists merge into the room, identical drinks once', () => {
     { ...mine, owner_id: 'ana' },
     { ...mine, id: 'b', name: 'dedkov snopc', owner_id: 'bor' },
     { ...mine, id: 'c', abv: 45, owner_id: 'cene' },
-    { ...mine, id: 'd', name: 'veliko pivo', ml: 500, abv: 4.9, owner_id: 'ana' },
+    { ...mine, id: 'd', name: 'pivo', ml: 500, abv: 4.9, owner_id: 'ana' },
   ]);
   assert.equal(merged.length, DEFAULT_TYPES.length + 2);
   assert.deepEqual(merged.find((t) => t.id === 'a')!.owners, ['ana', 'bor']);
+});
+
+test('amounts: the usual one first, a personal amount is kept, soft drinks are not asked', () => {
+  const sizes = (id: string) => sizes_of(DEFAULT_TYPES.find((t) => t.id === `d:${id}`)!).map((s) => s.ml);
+  assert.deepEqual(sizes('pivo05'), [500, 330]);
+  assert.deepEqual(sizes('cider'), [330, 500]);
+  assert.deepEqual(sizes('spricer'), [200, 300, 500]);
+  assert.deepEqual(sizes('voda'), [250]);
+  const mine = { id: 'a', name: 'Dedkov šnops', emoji: '🥃', category: 'kratko' as const, ml: 40, abv: 52 };
+  assert.deepEqual(sizes_of(mine).map((s) => s.ml), [40, 30, 60]);
+  assert.deepEqual([500, 330, 250, 30].map(fmt_volume), ['0,5 l', '0,33 l', '2,5 dl', '3 cl']);
 });
 
 test('Wrapped counts New Year morning to the old year', () => {

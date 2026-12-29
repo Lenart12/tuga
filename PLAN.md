@@ -25,7 +25,7 @@ Tarok counter za pitje. Soba je ena žurka, igralci zapisujejo pijače sebi in p
 ## Zasloni
 
 1. **Soba:** lestvica (enote, pijače, XP nocoj), dogajanje s slikami in spodaj HUD v slogu Dooma z obrazom, ki se s pitjem kvari. Pod njim so trije gumbi: **Zame**, **Za prijatelja** in **Incident reportaža**. Voda se šteje kot vsaka druga pijača, brez svojega števca.
-2. **Kaj piješ:** tvoje najpogostejše pijače, voda vedno na istem mestu. En dotik zapiše. Slika je neobvezna, pred klasifikacijo ali po njej.
+2. **Kaj piješ:** tvoje najpogostejše pijače, nato količina. Veliko pivo se zapiše takoj, malo pivo je pod »Vse pijače«. Brez zgodovine so prve pivo, štok kola, juice vodka, špricer, smrekovec, limonce in jeger kola. Voda in brezalkoholno so samo pod »Vse pijače«. Slika je neobvezna, pred klasifikacijo ali po njej.
 3. **Incident reportaža:** slika ali video in opis smešnega dogodka. Dovolj je eno od tega. Objava se pokaže v dogajanju in kot izredna novica čez cel projektor. Izbriše jo avtor ali gostitelj.
 4. **Projektor** `/tv/KODA`: samo za gledanje, brez prijave. Lestvica v živo z menjavami mest, zadnja pijača s sliko, skupni števci, QR za vstop, objava levelov. Pri več igralcih se strani menjajo same. Gostitelj lahko slike in posnetke na projektorju izklopi.
 5. **Moje pijače:** osebni seznam. V sobi se privzete pijače in seznami vseh članov združijo, enake se pokažejo enkrat.
@@ -36,9 +36,9 @@ Tarok counter za pitje. Soba je ena žurka, igralci zapisujejo pijače sebi in p
 
 | Enote v zadnjih 4 urah | Pijač na prvem zaslonu |
 | --- | --- |
-| do 4 | 6 + voda |
-| 4 do 8 | 4 + voda, večje ploskve |
-| nad 8 | 2 + voda, še večje |
+| do 4 | 7 |
+| 4 do 8 | 4, večje ploskve |
+| nad 8 | 2, še večje |
 
 Vse pijače ostanejo dosegljive z enim dotikom. Način se da vklopiti ali izklopiti ročno.
 

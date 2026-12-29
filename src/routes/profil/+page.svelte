@@ -1,6 +1,7 @@
 <script lang="ts">
   import { refreshAll } from '$app/navigation';
   import { api, message_of } from '#lib/api.ts';
+  import FacePicker from '#lib/FacePicker.svelte';
   import LevelBar from '#lib/LevelBar.svelte';
   import SignIn from '#lib/SignIn.svelte';
   import { toast } from '#lib/toast.svelte.ts';
@@ -10,11 +11,13 @@
   let { data }: PageProps = $props();
   // svelte-ignore state_referenced_locally
   let name = $state(data.me.name);
+  // svelte-ignore state_referenced_locally
+  let emoji = $state(data.me.emoji);
 
-  async function rename(event: SubmitEvent) {
+  async function save(event: SubmitEvent) {
     event.preventDefault();
     try {
-      await api('POST', '/api/jaz', { name, emoji: data.me.emoji });
+      await api('POST', '/api/jaz', { name, emoji });
       await refreshAll();
       toast.show('Shranjeno.');
     } catch (error) {
@@ -36,9 +39,10 @@
   <div class="panel"><LevelBar player={data.me} /></div>
   <a class="btn" href="/wrapped/{data.year}">Tuga Wrapped {data.year}</a>
 
-  <form class="panel stack" onsubmit={rename}>
+  <form class="panel stack" onsubmit={save}>
     <label class="field">Ime<input bind:value={name} maxlength="20" required /></label>
-    <button class="btn quiet">Shrani ime</button>
+    <FacePicker bind:value={emoji} />
+    <button class="btn">Shrani ime in obraz</button>
   </form>
 
   <section class="panel stack">

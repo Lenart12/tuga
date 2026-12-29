@@ -44,7 +44,7 @@
     border-radius: 1rem;
     background: var(--panel);
     color: var(--foam);
-    font-size: 1.25rem;
+    font-size: 1.1rem;
     font-weight: 700;
   }
   .toast:popover-open {
@@ -58,6 +58,6 @@
   }
   .toast .btn {
     flex: 1;
-    min-height: 3.5rem;
+    min-height: 3.25rem;
   }
 </style>
