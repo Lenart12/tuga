@@ -23,6 +23,8 @@
   let visible = $state(true);
   let problem = $state('');
   let silent = $state(false);
+  /** Why the microphone did not open, shown after the player tried to turn it on. */
+  let mic_problem = $state('');
   let has_torch = $state(false);
   let torch = $state(false);
   let shot = $state.raw<{ url: string; blob: Blob | null } | null>(null);
@@ -43,15 +45,17 @@
     const wanted = { facingMode: { ideal: facing }, width: { ideal: video ? 1280 : 1920 }, height: { ideal: video ? 720 : 1080 } };
     let current: MediaStream | undefined;
     let over = false;
-    problem = '';
+    problem = mic_problem = '';
+    silent = false;
     start(wanted, video)
       .then((opened) => {
         current = opened;
         if (over) return stop(opened);
         const track = opened.getVideoTracks()[0];
         has_torch = 'torch' in (track.getCapabilities?.() ?? {});
-        silent = video && opened.getAudioTracks().length === 0;
         stream = opened;
+        if (video && opened.getAudioTracks().length === 0) add_sound(opened).catch(() => (silent = true));
+        if (document.hidden) visible = false;
       })
       .catch((error) => {
         if (!over) problem = error?.name === 'NotAllowedError' ? 'Tuga nima dovoljenja za kamero.' : 'Kamere ne morem odpreti.';
@@ -79,6 +83,32 @@
       }
     }
     return navigator.mediaDevices.getUserMedia({ video: wanted });
+  }
+
+  /** On its own, because some browsers refuse camera and microphone together without asking. */
+  async function add_sound(to: MediaStream) {
+    const [track] = (await navigator.mediaDevices.getUserMedia({ audio: true })).getAudioTracks();
+    if (stream !== to) return track.stop();
+    to.addTrack(track);
+    silent = false;
+  }
+
+  async function turn_on_sound() {
+    mic_problem = '';
+    try {
+      await add_sound(stream!);
+    } catch (error) {
+      const name = (error as DOMException).name;
+      const phone = /iPhone|iPad/.test(navigator.userAgent)
+        ? 'Odpri Nastavitve → Aplikacije → tvoj brskalnik in vklopi Mikrofon.'
+        : 'Dotakni se ikone levo od naslova strani → Dovoljenja → Mikrofon. Če ga tam ni, ga dovoli brskalniku v nastavitvah telefona (Aplikacije → Dovoljenja).';
+      mic_problem =
+        name === 'NotAllowedError'
+          ? `Brskalnik ali telefon blokira mikrofon. ${phone}`
+          : name === 'NotFoundError'
+            ? 'Telefon ne najde mikrofona.'
+            : `Mikrofona ne morem odpreti (${name}). Morda ga uporablja klic ali druga aplikacija.`;
+    }
   }
 
   const stop = (s: MediaStream) => s.getTracks().forEach((track) => track.stop());
@@ -155,7 +185,10 @@
   const clock_text = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 </script>
 
-<svelte:document onvisibilitychange={() => (visible = document.visibilityState === 'visible')} />
+<svelte:document onvisibilitychange={() => {
+  // The question about permission can hide the page too, and closing the camera then would cancel it.
+  if (!document.hidden || stream) visible = !document.hidden;
+}} />
 
 <dialog bind:this={dialog} onclose={() => (open = false)} aria-label={video ? 'Snemanje' : 'Slikanje'}>
   {#if open}
@@ -176,7 +209,12 @@
       {:else}
         <video bind:this={screen} class={{ mirror: facing === 'user' }} autoplay muted playsinline></video>
         {#if !stream}<p class="note">Odpiram kamero …</p>{/if}
-        {#if silent}<p class="note top">Brez zvoka, mikrofon ni dovoljen.</p>{/if}
+        {#if silent && seconds === null}
+          <div class="silent">
+            {#if mic_problem}<p role="alert">{mic_problem}</p>{/if}
+            <button class="btn quiet" onclick={turn_on_sound}>🔇 Brez zvoka. {mic_problem ? 'Poskusi znova' : 'Vklopi mikrofon'}</button>
+          </div>
+        {/if}
       {/if}
     </div>
 
@@ -247,8 +285,18 @@
     text-align: center;
     font-weight: 700;
   }
-  .note.top {
-    inset: calc(1rem + env(safe-area-inset-top)) 1rem auto;
+  .silent {
+    position: absolute;
+    inset: calc(0.75rem + env(safe-area-inset-top)) 0.75rem auto;
+    display: grid;
+    gap: 0.6rem;
+    max-width: 32rem;
+    margin: 0 auto;
+  }
+  .silent p {
+    padding: 0.8rem 1rem;
+    border-radius: 1rem;
+    background: var(--panel);
   }
   .problem {
     display: grid;

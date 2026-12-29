@@ -11,7 +11,6 @@
   import { queue, type Pending } from '#lib/queue.svelte.ts';
   import type { RoomState } from '#lib/server/rooms.ts';
   import { toast } from '#lib/toast.svelte.ts';
-  import { XP_RULES } from '#lib/xp.ts';
   import DrinkSheet from './DrinkSheet.svelte';
   import Incident from './Incident.svelte';
   import IncidentSheet from './IncidentSheet.svelte';
@@ -163,15 +162,6 @@
     toast.show('Slika je dodana.');
   }
 
-  async function set_driver(driver: boolean) {
-    try {
-      await api('PUT', `/api/soba/${live.room.id}/voznik`, { driver });
-    } catch (error) {
-      toast.show(message_of(error));
-    }
-    await reload();
-  }
-
   async function remove_incident(id: string) {
     asking = null;
     try {
@@ -216,15 +206,6 @@
     </ol>
     {#if live.players.length === 1}
       <button class="btn outline" onclick={() => (menu_open = true)}>Povabi prijatelje</button>
-    {/if}
-
-    {#if me.is_driver}
-      <div class="panel driver">
-        <p><strong>🚗 Nocoj voziš.</strong> Za vsako alkoholno pijačo drugih dobiš {XP_RULES.assist} XP assista. Šteje, česar je več: assistov ali XP iz tvojega alkohola.</p>
-        <button class="btn quiet" onclick={() => set_driver(false)}>Ne vozim več</button>
-      </div>
-    {:else}
-      <button class="btn quiet" onclick={() => set_driver(true)}>🚗 Nocoj vozim</button>
     {/if}
 
     <h2>Dogajanje</h2>
@@ -573,10 +554,6 @@
   }
   .what {
     font: 400 1.9rem/1.1 var(--display);
-  }
-  .driver {
-    display: grid;
-    gap: 0.8rem;
   }
   .gain {
     font: 400 2rem/1.1 var(--display);

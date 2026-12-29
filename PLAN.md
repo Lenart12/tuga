@@ -54,7 +54,7 @@ Vse pijače ostanejo dosegljive z enim dotikom. Način se da vklopiti ali izklop
 | Voznik: alkoholna pijača drugega na žurki | 5 |
 | Zapis za prijatelja | 3 |
 
-Voznik je vloga za eno noč. Assiste dobi za pijače drugih v času, ko vozi. Za vsako noč na žurki šteje, česar je več: assistov ali XP iz njegovega alkohola. XP na noč ni omejen. Noč traja do 8. zjutraj. Vsak level je 75 XP, prvi level gor je po približno treh pijačah. Po simulaciji je pri hudih žurkah (15 enot, 3 vode, 4 slike) level 10 po treh, level 50 po 16 in **level 100 »Pitje boss«** po približno 32. Pri običajnih (8 enot) je level 100 po približno 47.
+Voznik je vloga za eno noč, vklopi se v meniju ☰. Assiste dobi za pijače drugih v času, ko vozi. Za vsako noč na žurki šteje, česar je več: assistov ali XP iz njegovega alkohola. XP na noč ni omejen. Noč traja do 8. zjutraj. Vsak level je 75 XP, prvi level gor je po približno treh pijačah. Po simulaciji je pri hudih žurkah (15 enot, 3 vode, 4 slike) level 10 po treh, level 50 po 16 in **level 100 »Pitje boss«** po približno 32. Pri običajnih (8 enot) je level 100 po približno 47.
 
 XP se vedno izračuna iz zapisov, zato Razveljavi vzame tudi XP.
 

@@ -4,6 +4,7 @@
   import Dialog from '#lib/Dialog.svelte';
   import type { RoomState } from '#lib/server/rooms.ts';
   import { toast } from '#lib/toast.svelte.ts';
+  import { XP_RULES } from '#lib/xp.ts';
 
   type Mode = 'auto' | 'on' | 'off';
   let { open = $bindable(), state: live, me_id, mode, onmode }: {
@@ -20,6 +21,7 @@
     ['off', 'Nikoli'],
   ];
   const is_host = $derived(live.room.host_id === me_id);
+  const is_driver = $derived(live.players.some((p) => p.id === me_id && p.is_driver));
   const idle_guests = $derived(live.players.filter((p) => p.is_guest && p.drinks === 0));
 
   async function share() {
@@ -74,6 +76,14 @@
         <button class="btn {mode === id ? '' : 'quiet'}" aria-pressed={mode === id} onclick={() => onmode(id)}>{label}</button>
       {/each}
     </div>
+  </section>
+
+  <section>
+    <h2>Voznik</h2>
+    <p>Za vsako alkoholno pijačo drugih dobiš {XP_RULES.assist} XP assista. Šteje, česar je več: assistov ali XP iz tvojega alkohola.</p>
+    <button class="btn quiet" onclick={() => attempt(api('PUT', `/api/soba/${live.room.id}/voznik`, { driver: !is_driver }))}>
+      🚗 {is_driver ? 'Ne vozim več' : 'Nocoj vozim'}
+    </button>
   </section>
 
   {#if idle_guests.length}
