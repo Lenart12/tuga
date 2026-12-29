@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import Toast from './Toast.svelte';
 
   let { open = $bindable(), title, close = 'Nazaj', primary_close = false, children, footer }: {
     open: boolean;
@@ -29,6 +30,7 @@
         <button class={['btn', { quiet: !primary_close }]} onclick={() => (open = false)}>{close}</button>
       </div>
     </div>
+    <Toast />
   {/if}
 </dialog>
 

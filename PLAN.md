@@ -25,9 +25,9 @@ Tarok counter za pitje. Soba je ena žurka, igralci zapisujejo pijače sebi in p
 ## Zasloni
 
 1. **Soba:** lestvica (enote, pijače, XP nocoj), dogajanje s slikami in spodaj HUD v slogu Dooma z obrazom, ki se s pitjem kvari. Pod njim so trije gumbi: **Zame**, **Za prijatelja** in **Incident reportaža**. Voda se šteje kot vsaka druga pijača, brez svojega števca.
-2. **Kaj piješ:** tvoje najpogostejše pijače, nato količina. Veliko pivo se zapiše takoj, malo pivo je pod »Vse pijače«. Brez zgodovine so prve pivo, štok kola, juice vodka, špricer, smrekovec, limonce in jeger kola. Voda in brezalkoholno so samo pod »Vse pijače«. Slika je neobvezna, pred klasifikacijo ali po njej.
+2. **Kaj piješ:** tvoje najpogostejše pijače, nato količina. Veliko pivo se zapiše takoj, malo pivo je pod »Vse pijače«. Brez zgodovine so prve pivo, štok kola, juice vodka, špricer, smrekovec, limonce in jeger kola. Voda in brezalkoholno so samo pod »Vse pijače«. Slika je neobvezna, pred klasifikacijo ali po njej. Slikanje in snemanje (do 2 minuti) sta v aplikaciji. Če brskalnik kamere ne dovoli, se ponudi kamera telefona.
 3. **Incident reportaža:** slika ali video in opis smešnega dogodka. Dovolj je eno od tega. Objava se pokaže v dogajanju in kot izredna novica čez cel projektor. Izbriše jo avtor ali gostitelj.
-4. **Projektor** `/tv/KODA`: samo za gledanje, brez prijave. Lestvica v živo z menjavami mest, zadnja pijača s sliko, skupni števci, QR za vstop, objava levelov. Pri več igralcih se strani menjajo same. Gostitelj lahko slike in posnetke na projektorju izklopi.
+4. **Projektor** `/tv/KODA`: samo za gledanje, brez prijave. Lestvica v živo z menjavami mest, zadnja pijača s sliko, skupni števci, QR za vstop, objava levelov, nov naziv z velikim napisom. Pri več igralcih se strani menjajo same. Gostitelj lahko slike in posnetke na projektorju izklopi.
 5. **Moje pijače:** osebni seznam. V sobi se privzete pijače in seznami vseh članov združijo, enake se pokažejo enkrat.
 6. **Lestvica:** ljudje, s katerimi si že žural.
 7. **Tuga Wrapped:** od 20. decembra do 31. januarja na prvi strani, sicer predogled v profilu.
@@ -53,7 +53,7 @@ Vse pijače ostanejo dosegljive z enim dotikom. Način se da vklopiti ali izklop
 | Pijača, ki je še nisi pil | 15 |
 | Zapis za prijatelja | 3 |
 
-XP na noč ni omejen. Noč traja do 8. zjutraj. Za level L je potrebnih `5 × (L − 1)^1,7` XP. Ocena po izračunu: običajna žurka (8 enot, 3 vode, nekaj slik) prinese okoli 170 XP, torej je level 10 po dveh žurkah, level 50 po približno 23 in **level 100 »Pitje boss«** po približno 75.
+XP na noč ni omejen. Noč traja do 8. zjutraj. Vsak level je 75 XP, prvi level gor je po približno treh pijačah. Po simulaciji je pri hudih žurkah (15 enot, 3 vode, 4 slike) level 10 po treh, level 50 po 16 in **level 100 »Pitje boss«** po približno 32. Pri običajnih (8 enot) je level 100 po približno 47.
 
 XP se vedno izračuna iz zapisov, zato Razveljavi vzame tudi XP.
 

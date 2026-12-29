@@ -1,8 +1,8 @@
 <script lang="ts">
   import { api, message_of } from '#lib/api.ts';
+  import Camera from '#lib/Camera.svelte';
   import Dialog from '#lib/Dialog.svelte';
   import { CATEGORIES, fmt_volume, MAIN_IDS, normalize, sizes_of, type Category, type Drink, type DrinkType } from '#lib/drinks.ts';
-  import { shrink } from '#lib/photo.ts';
   import type { RoomPlayer } from '#lib/server/rooms.ts';
   import { toast } from '#lib/toast.svelte.ts';
 
@@ -27,6 +27,7 @@
   let guest_name = $state('');
   let sizing = $state.raw<DrinkType | null>(null);
   let sizing_since = 0;
+  let camera_open = $state(false);
 
   $effect(() => {
     if (!open) return;
@@ -90,16 +91,6 @@
       adding_guest = false;
     } catch (error) {
       toast.show(message_of(error));
-    }
-  }
-
-  async function take_photo(event: Event & { currentTarget: HTMLInputElement }) {
-    const file = event.currentTarget.files?.[0];
-    if (!file) return;
-    try {
-      photo = await shrink(file);
-    } catch {
-      toast.show('Te slike ne znam odpreti.');
     }
   }
 </script>
@@ -178,10 +169,7 @@
       <img class="preview" src={photo} alt="Tvoja slika" />
       <p>Slika je pripravljena. Izberi, kaj je na njej.</p>
     {:else if stage < 2 && !show_all}
-      <label class="btn quiet">
-        📷 Najprej slikaj
-        <input class="file" type="file" accept="image/*" capture="environment" onchange={take_photo} />
-      </label>
+      <button class="btn quiet" onclick={() => (camera_open = true)}>📷 Najprej slikaj</button>
     {/if}
 
     {#if show_all}
@@ -197,6 +185,8 @@
     {/if}
   {/if}
 </Dialog>
+
+<Camera bind:open={camera_open} onphoto={(url) => (photo = url)} />
 
 <style>
   .grid {
@@ -266,11 +256,5 @@
     max-height: 30vh;
     object-fit: cover;
     border-radius: 1rem;
-  }
-  .file {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
   }
 </style>

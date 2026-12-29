@@ -58,8 +58,9 @@
     const news: Banner[] = [];
     for (const p of after.players) {
       const old = before.players.find((o) => o.id === p.id);
-      if (old && p.level > old.level)
-        news.push({ emoji: p.emoji, title: p.level === 100 ? 'Pitje boss!' : `Level ${p.level}`, text: `${p.name}, ${p.title}` });
+      if (!old || p.level <= old.level) continue;
+      if (p.title !== old.title) news.push({ emoji: p.emoji, title: `${p.title}!`, text: `${p.name}, level ${p.level}` });
+      else news.push({ emoji: p.emoji, title: `Level ${p.level}`, text: `${p.name}, ${p.title}` });
     }
     const leader = sort(after, 'units')[0];
     const old_leader = sort(before, 'units')[0];

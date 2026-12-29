@@ -48,7 +48,8 @@ export function compute_xp(player_id: string, drinks: Drink[]): XpResult {
 }
 
 export const MAX_LEVEL = 100;
-export const xp_for_level = (level: number) => Math.round(5 * (level - 1) ** 1.7);
+/** The same step every time: about three drinks on the first night, and level 100 after about 30 heavy parties. */
+export const xp_for_level = (level: number) => 75 * (level - 1);
 
 export function level_of(xp: number) {
   let level = 1;
@@ -66,16 +67,31 @@ export function level_progress(xp: number) {
 
 export const TITLES: [number, string][] = [
   [1, 'Trezna duša'],
-  [5, 'Radler turist'],
+  [2, 'Prvi požirek'],
+  [3, 'Radler turist'],
+  [4, 'Pivski vajenec'],
+  [5, 'Mali šef'],
+  [7, 'Nabiralec kozarcev'],
   [10, 'Špricar'],
-  [20, 'Šankist'],
-  [30, 'Vikend bojevnik'],
+  [12, 'Čuvaj hladilnika'],
+  [15, 'Šankist'],
+  [18, 'Plesalec na mizi'],
+  [20, 'Srednji šef'],
+  [25, 'Vikend bojevnik'],
+  [30, 'Štokov ambasador'],
+  [35, 'Smrekov gozdar'],
   [40, 'Kapetan šanka'],
-  [50, 'Baron špricerja'],
+  [45, 'Nadlovec jegrov'],
+  [50, 'Veliki šef'],
+  [55, 'Baron špricerja'],
   [60, 'Grof kleti'],
+  [65, 'Limonce boter'],
   [70, 'Vojvoda vinograda'],
+  [75, 'Minister za runde'],
   [80, 'Kralj zabave'],
+  [85, 'Šef vseh šefov'],
   [90, 'Živa legenda'],
+  [95, 'Polbog šanka'],
   [100, 'Pitje boss'],
 ];
 

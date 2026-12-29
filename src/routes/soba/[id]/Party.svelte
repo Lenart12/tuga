@@ -3,11 +3,11 @@
   import { SvelteDate } from 'svelte/reactivity';
   import { flip } from 'svelte/animate';
   import { api, ApiError, message_of, new_id } from '#lib/api.ts';
+  import Camera from '#lib/Camera.svelte';
   import Dialog from '#lib/Dialog.svelte';
   import { fmt, fmt_volume, units_of, type DrinkType } from '#lib/drinks.ts';
   import Face from '#lib/Face.svelte';
   import { watch } from '#lib/live.ts';
-  import { shrink } from '#lib/photo.ts';
   import { queue, type Pending } from '#lib/queue.svelte.ts';
   import type { RoomState } from '#lib/server/rooms.ts';
   import { toast } from '#lib/toast.svelte.ts';
@@ -35,6 +35,7 @@
   let incident_progress = $state<number | null>(null);
   let logged = $state.raw<Pending[]>([]);
   let logged_open = $state(false);
+  let camera_open = $state(false);
   let logged_xp = $state(0);
   let level_up = $state.raw<{ level: number; title: string } | null>(null);
   let photo_view = $state<string | null>(null);
@@ -77,6 +78,7 @@
       const before = me;
       live = await api<RoomState>('GET', `/api/soba/${live.room.id}`);
       if (me.level > before.level) level_up = { level: me.level, title: me.title };
+      else if (level_up && me.level < level_up.level) level_up = null;
     } catch (error) {
       if (error instanceof ApiError && error.status < 500) location.reload();
     }
@@ -153,16 +155,10 @@
     await reload();
   }
 
-  async function take_photo(event: Event & { currentTarget: HTMLInputElement }) {
-    const file = event.currentTarget.files?.[0];
-    if (!file) return;
-    try {
-      queue.add_photo(logged, await shrink(file));
-      logged_open = false;
-      toast.show('Slika je dodana.');
-    } catch {
-      toast.show('Te slike ne znam odpreti.');
-    }
+  function add_photo(url: string) {
+    queue.add_photo(logged, url);
+    logged_open = false;
+    toast.show('Slika je dodana.');
   }
 
   async function remove_incident(id: string) {
@@ -300,14 +296,13 @@
       {#if logged_xp > 0}<p class="gain">+{logged_xp} XP</p>{/if}
     </div>
     {#if !logged[0].photo}
-      <label class="btn outline">
-        📷 Dodaj sliko
-        <input class="file" type="file" accept="image/*" capture="environment" onchange={take_photo} />
-      </label>
+      <button class="btn outline" onclick={() => (camera_open = true)}>📷 Dodaj sliko</button>
     {/if}
     <button class="btn quiet" onclick={() => undo(logged.map((d) => d.id))}>Razveljavi</button>
   {/if}
 </Dialog>
+
+<Camera bind:open={camera_open} onphoto={add_photo} />
 
 <Dialog bind:open={() => level_open, (open) => { if (!open) level_up = null; }} title={level_up?.level === 100 ? 'Pitje boss!' : 'Nov level!'} close="Nazdravje">
   {#if level_up}
@@ -564,12 +559,6 @@
   }
   .gain.big {
     font-size: 6rem;
-  }
-  .file {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
   }
   .full {
     width: 100%;

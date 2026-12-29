@@ -1,5 +1,6 @@
 <script lang="ts">
   import { api, message_of, new_id, upload } from '#lib/api.ts';
+  import Camera from '#lib/Camera.svelte';
   import Dialog from '#lib/Dialog.svelte';
   import { shrink } from '#lib/photo.ts';
   import { toast } from '#lib/toast.svelte.ts';
@@ -17,6 +18,7 @@
   let id: string | undefined;
   let text = $state('');
   let media = $state.raw<{ blob: Blob; url: string; video: boolean } | null>(null);
+  let camera = $state<'photo' | 'video' | null>(null);
   const sending = $derived(progress !== null);
 
   function set_media(blob: Blob | null, video = false) {
@@ -24,18 +26,21 @@
     media = blob && { blob, url: URL.createObjectURL(blob), video };
   }
 
+  const set_photo = async (data_url: string) => set_media(await (await fetch(data_url)).blob());
+
+  function set_video(blob: Blob) {
+    const mb = Math.ceil(blob.size / 1024 ** 2);
+    if (mb > MAX_MB) toast.show(`Video ima ${mb} MB, gre pa jih največ ${MAX_MB}. Posnemi krajšega.`);
+    else set_media(blob, true);
+  }
+
   async function pick(event: Event & { currentTarget: HTMLInputElement }) {
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = '';
     if (!file) return;
-    if (file.type.startsWith('video/')) {
-      const mb = Math.ceil(file.size / 1024 ** 2);
-      if (mb > MAX_MB) toast.show(`Video ima ${mb} MB, gre pa jih največ ${MAX_MB}. Posnemi krajšega.`);
-      else set_media(file, true);
-      return;
-    }
+    if (file.type.startsWith('video/')) return set_video(file);
     try {
-      set_media(await (await fetch(await shrink(file))).blob());
+      await set_photo(await shrink(file));
     } catch {
       toast.show('Te slike ne znam odpreti.');
     }
@@ -79,14 +84,8 @@
     <button class="btn quiet" disabled={sending} onclick={() => set_media(null)}>Odstrani in izberi drugo</button>
   {:else}
     <div class="grid">
-      <label class="btn outline">
-        <span>📷</span>Slikaj
-        <input class="file" type="file" accept="image/*" capture="environment" onchange={pick} />
-      </label>
-      <label class="btn outline">
-        <span>🎥</span>Snemaj
-        <input class="file" type="file" accept="video/*" capture="environment" onchange={pick} />
-      </label>
+      <button class="btn outline" onclick={() => (camera = 'photo')}><span>📷</span>Slikaj</button>
+      <button class="btn outline" onclick={() => (camera = 'video')}><span>🎥</span>Snemaj</button>
     </div>
     <label class="btn quiet">
       Izberi iz galerije
@@ -99,6 +98,13 @@
   </label>
   <p class="dim">Vidijo vsi v sobi in na projektorju. Izbrišeš lahko kadarkoli.</p>
 </Dialog>
+
+<Camera
+  bind:open={() => camera !== null, (open) => { if (!open) camera = null; }}
+  video={camera === 'video'}
+  onphoto={set_photo}
+  onvideo={set_video}
+/>
 
 <style>
   .grid {

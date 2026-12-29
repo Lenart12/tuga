@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_TYPES, fmt_volume, merge_types, plural, sizes_of, units_of, type Drink } from '../src/lib/drinks.ts';
-import { compute_xp, level_of, night_of, xp_for_level } from '../src/lib/xp.ts';
+import { compute_xp, level_of, night_of, title_of, TITLES, xp_for_level } from '../src/lib/xp.ts';
 import { build_wrapped, wrapped_season } from '../src/lib/wrapped.ts';
 
 const START = Date.parse('2026-12-31T20:00:00+01:00');
@@ -44,6 +44,17 @@ test('logging for a friend gives the friend the drink and the logger 3 XP', () =
   const d = drink('zganje', 0, { player_id: 'bor' });
   assert.equal(compute_xp('ana', [d]).total, 3);
   assert.equal(compute_xp('bor', [d]).total, 20 + 9 + 15);
+});
+
+test('the first level up takes three large beers', () => {
+  const level = (n: number) => level_of(compute_xp('ana', Array.from({ length: n }, (_, i) => drink('pivo05', i))).total);
+  assert.deepEqual([1, 2, 3].map(level), [1, 1, 2]);
+});
+
+test('titles rise with the level and end with the boss', () => {
+  assert.ok(TITLES.every(([level], i) => i === 0 || level > TITLES[i - 1][0]));
+  assert.equal(new Set(TITLES.map(([, title]) => title)).size, TITLES.length);
+  assert.deepEqual([1, 5, 6, 99, 100].map(title_of), ['Trezna duša', 'Mali šef', 'Mali šef', 'Polbog šanka', 'Pitje boss']);
 });
 
 test('levels are monotonic and end at 100', () => {
