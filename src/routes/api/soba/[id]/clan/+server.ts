@@ -36,6 +36,7 @@ export async function DELETE({ params, locals, request }: RequestEvent) {
   const { player_id } = await request.json();
   if (!guests_of(room.id).some((g) => g.id === player_id)) error(404, 'Tega gosta ni več.');
   if (get('SELECT 1 FROM drinks WHERE player_id = ? AND deleted = 0', player_id)) error(409, 'Gost že ima pijače.');
+  run('UPDATE drinks SET barman = NULL WHERE barman = ?', player_id);
   run('DELETE FROM members WHERE player_id = ?', player_id);
   run('DELETE FROM players WHERE id = ?', player_id);
   announce(room, { kind: 'change' });

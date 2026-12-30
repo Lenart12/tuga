@@ -14,6 +14,7 @@ export const XP_RULES = {
   new_drink: 15,
   for_friend: 3,
   assist: 5,
+  barman: 5,
 };
 
 /** From when to when a player was the driver at a party. It ends with the night it started in. */
@@ -31,6 +32,7 @@ export interface XpResult {
 /**
  * XP is always derived from the log, so undoing a drink also takes its XP back.
  * A driver gets the better of two for each night at a party: XP for own alcohol, or assists for what others drink.
+ * The barman gets XP for every drink brought to somebody else, whatever is in the glass.
  */
 export function compute_xp(player_id: string, drinks: Drink[], shifts: Shift[] = []): XpResult {
   const units_xp = (d: Drink) => Math.round(units_of(d) * XP_RULES.per_unit);
@@ -68,7 +70,9 @@ export function compute_xp(player_id: string, drinks: Drink[], shifts: Shift[] =
       known.add(name);
       by_drink[drink.id] = xp;
     } else {
-      if (is_assist(drink) && assists_win(drink)) by_drink[drink.id] = xp = XP_RULES.assist;
+      if (is_assist(drink) && assists_win(drink)) xp += XP_RULES.assist;
+      if (drink.barman === player_id) xp += XP_RULES.barman;
+      if (xp > 0) by_drink[drink.id] = xp;
       if (drink.logged_by === player_id) xp += XP_RULES.for_friend;
     }
     total += xp;

@@ -87,7 +87,7 @@ function room_players(room_id: string, drinks: Drink[]) {
       is_guest: member.is_guest === 1,
       units: own.reduce((sum, d) => sum + units_of(d), 0),
       drinks: own.length,
-      // Own drinks, and for a driver also the assists for the drinks of others.
+      // Own drinks, and for a driver or a barman also what the drinks of others brought.
       room_xp: drinks.reduce((sum, d) => sum + (by_drink[d.id] ?? 0), 0),
       is_driver: is_on_shift(room_id, member.id),
       usual: learn(drinks_of_player(member.id)),
@@ -129,9 +129,11 @@ export type TvState = ReturnType<typeof tv_state>;
 export type RoomPlayer = RoomState['players'][number];
 
 export interface LiveEvent {
-  kind: 'drink' | 'incident' | 'change';
+  kind: 'drink' | 'incident' | 'barman' | 'change';
   drink_id?: string;
+  /** The drinker, the reporter of an incident, or the barman. */
   player_id?: string;
+  /** Who logged the drink, or who named the barman. */
   logged_by?: string;
 }
 

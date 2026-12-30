@@ -92,6 +92,11 @@
     </button>
   </section>
 
+  <section>
+    <h2>Barman</h2>
+    <p>{XP_RULES.barman} XP za vsako pijačo, ki jo prineseš komu drugemu. Kdo je šel po pijačo, pove tisti, ki jo zapiše, takoj po zapisu.</p>
+  </section>
+
   {#if idle_guests.length}
     <section>
       <h2>Gostje brez pijač</h2>
