@@ -10,7 +10,7 @@ let next = 0;
 const drink = (name: string, minutes: number, extra: Partial<Drink> = {}): Drink => {
   const d = STARTER.find((s) => s.name === name)!;
   return {
-    id: `x${next++}`, room_id: 'r', player_id: 'ana', logged_by: 'ana', photo: null, ts: START + minutes * 60_000,
+    id: `x${next++}`, room_id: 'r', player_id: 'ana', logged_by: 'ana', barman: null, photo: null, ts: START + minutes * 60_000,
     name, emoji: d.emoji, ml: d.ml, abv: mixed_abv(d.abv, d.ratio), mix: d.ratio, ...extra,
   };
 };
@@ -97,6 +97,20 @@ test('driver: assists for the alcohol of others while on duty, or XP for own alc
   assert.equal(xp([...others, drink('Pivo', 100)]), 19 + 20 + 15, 'own alcohol is more');
   assert.equal(xp([...others, drink('Limonce', 100)]), 10 + 20 + 15, 'assists are more');
   assert.equal(xp([drink('Pivo', 30, { player_id: 'bor' })]), 5 + 3);
+});
+
+test('barman: 5 XP for every drink brought to somebody else, water too, and nothing for the own glass', () => {
+  const bor = { player_id: 'bor', logged_by: 'bor', barman: 'ana' };
+  const round = [drink('Pivo', 0, bor), drink('Voda', 1, bor), drink('Pivo', 2, { barman: 'ana' })];
+  const xp = compute_xp('ana', round);
+  assert.equal(xp.total, 2 * 5 + 20 + 19 + 15);
+  assert.equal(xp.by_drink[round[1].id], 5, 'it shows in the XP of the party');
+  assert.equal(compute_xp('bor', round).total, 20 + 19 + 15 + 10 + 15, 'the drinker loses nothing');
+  assert.equal(compute_xp('ana', [drink('Pivo', 0, { ...bor, logged_by: 'ana' })]).total, 5 + 3, 'bringing and logging add up');
+  const driving = { room_id: 'r', since: START - 1, until: null };
+  const driven = compute_xp('ana', [drink('Pivo', 0, bor)], [driving]);
+  assert.equal(driven.total, 5 + 5, 'a driver who brings the drink gets the assist too');
+  assert.equal(driven.by_drink[Object.keys(driven.by_drink)[0]], 5 + 5);
 });
 
 test('titles rise with the level and end with the boss', () => {

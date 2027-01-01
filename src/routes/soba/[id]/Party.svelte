@@ -11,6 +11,7 @@
   import { queue, type Pending } from '#lib/queue.svelte.ts';
   import type { RoomState } from '#lib/server/rooms.ts';
   import { toast } from '#lib/toast.svelte.ts';
+  import { XP_RULES } from '#lib/xp.ts';
   import DrinkSheet from './DrinkSheet.svelte';
   import Incident from './Incident.svelte';
   import IncidentSheet from './IncidentSheet.svelte';
@@ -37,6 +38,9 @@
   let logged_open = $state(false);
   let camera_open = $state(false);
   let logged_xp = $state(0);
+  /** Who went to get what was just logged, and whether that is being chosen right now. */
+  let logged_barman = $state<string | null>(null);
+  let crediting = $state(false);
   let level_up = $state.raw<{ level: number; title: string } | null>(null);
   let photo_view = $state<string | null>(null);
   let first_photo = $state.raw<string | null>(null);
@@ -67,6 +71,10 @@
   );
 
   const compressing = $derived(live.processing.filter((i) => i.player_id === me_id));
+  /** Anybody can bring a drink to somebody else, so only the drinker of a single drink is left out. */
+  const barmen = $derived(
+    live.players.filter((p) => logged.some((d) => d.player_id !== p.id)).sort((a, b) => Number(a.id === me_id) - Number(b.id === me_id))
+  );
 
   let loading = false;
   let again = false;
@@ -99,6 +107,8 @@
       await reload();
       if (event.kind === 'incident' && event.player_id !== me_id)
         toast.show(`🚨 Nov incident! Poroča ${player(event.player_id!)!.name}.`);
+      if (event.kind === 'barman' && event.player_id === me_id && event.logged_by !== me_id)
+        toast.show(`🤵 Barman! ${player(event.logged_by!)?.name ?? 'Nekdo'} ti da ${XP_RULES.barman} XP.`);
       if (event.kind !== 'drink' || event.player_id !== me_id || event.logged_by === me_id) return;
       const drink = live.drinks.find((d) => d.id === event.drink_id);
       if (!drink) return;
@@ -144,6 +154,8 @@
     navigator.vibrate?.(60);
     logged = drinks;
     logged_xp = 0;
+    logged_barman = null;
+    crediting = false;
     sheet_open = false;
     logged_open = true;
     queue.add(drinks);
@@ -158,6 +170,12 @@
       toast.show(message_of(error));
     }
     await reload();
+  }
+
+  function credit(barman: string | null) {
+    queue.credit(logged, barman);
+    logged_barman = barman;
+    crediting = false;
   }
 
   function add_photo(url: string) {
@@ -253,7 +271,7 @@
             {/if}
             <span class="name">
               {player(d.player_id)!.name}: {d.name}
-              <small>{fmt_volume(d.ml)}{d.mix ? `, ${d.mix}` : ''}, {time(d.ts)}{d.logged_by === d.player_id ? '' : `, zapis: ${player(d.logged_by)!.name}`}</small>
+              <small>{fmt_volume(d.ml)}{d.mix ? `, ${d.mix}` : ''}, {time(d.ts)}{d.logged_by === d.player_id ? '' : `, zapis: ${player(d.logged_by)!.name}`}{d.barman && player(d.barman) ? `, barman: ${player(d.barman)!.name}` : ''}</small>
             </span>
             {#if can_undo(d)}
               {#if asking === d.id}
@@ -298,8 +316,18 @@
   onlog={log}
 />
 
-<Dialog bind:open={logged_open} title="Na zdravje!" close="V redu" primary_close>
-  {#if logged.length}
+<Dialog bind:open={logged_open} title={crediting ? 'Kdo je šel po pijačo?' : 'Na zdravje!'} close="V redu" primary_close>
+  {#if logged.length && crediting}
+    <p>Barman dobi {XP_RULES.barman} XP za vsako pijačo, ki jo prinese komu drugemu.</p>
+    <div class="people">
+      {#each barmen as p (p.id)}
+        <button aria-pressed={p.id === logged_barman} onclick={() => credit(p.id)}>
+          <span class="emoji">{p.emoji}</span>{p.id === me_id ? 'Jaz' : p.name}
+        </button>
+      {/each}
+    </div>
+    <button class="btn quiet" onclick={() => (logged_barman === null ? (crediting = false) : credit(null))}>Nihče</button>
+  {:else if logged.length}
     <div class="logged">
       <span class="huge">{logged[0].emoji}</span>
       <p class="what">{logged[0].name}, {fmt_volume(logged[0].ml)}</p>
@@ -311,6 +339,11 @@
     </div>
     {#if !logged[0].photo}
       <button class="btn outline" onclick={() => (camera_open = true)}>📷 Dodaj sliko</button>
+    {/if}
+    {#if barmen.length}
+      <button class="btn outline" onclick={() => (crediting = true)}>
+        🤵 {logged_barman === null ? 'Kdo je šel po pijačo?' : `Barman: ${logged_barman === me_id ? 'ti' : player(logged_barman)?.name}`}
+      </button>
     {/if}
     <button class="btn quiet" onclick={() => undo(logged.map((d) => d.id))}>Razveljavi</button>
   {/if}
@@ -559,6 +592,33 @@
     padding: 1rem 0;
     text-align: center;
     font-size: 1.3rem;
+  }
+  .people {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.9rem;
+  }
+  .people button {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 0.3rem;
+    min-height: 5.5rem;
+    padding: 0.4rem;
+    border: 4px solid var(--line);
+    border-radius: 1.2rem;
+    background: var(--panel);
+    font-size: 1.25rem;
+    font-weight: 750;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+  .people button[aria-pressed='true'] {
+    border-color: var(--beer);
+    background: var(--panel-2);
+  }
+  .people .emoji {
+    font-size: 2.3rem;
   }
   .huge {
     font-size: 6rem;

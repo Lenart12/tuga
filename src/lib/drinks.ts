@@ -22,6 +22,8 @@ export interface Drink {
   room_id: string;
   player_id: string;
   logged_by: string;
+  /** Who went to get it. Never the drinker. */
+  barman: string | null;
   name: string;
   emoji: string;
   ml: number;
