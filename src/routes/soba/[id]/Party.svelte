@@ -43,7 +43,7 @@
   let logged_barman = $state<string | null>(null);
   let crediting = $state(false);
   let level_up = $state.raw<{ level: number; title: string } | null>(null);
-  let photo_view = $state<string | null>(null);
+  let detail_id = $state<string | null>(null);
   let first_photo = $state.raw<string | null>(null);
   let mode = $state<Mode>('auto');
   const now = new SvelteDate();
@@ -71,6 +71,7 @@
     ].sort((a, b) => b.ts - a.ts)
   );
 
+  const detail = $derived(live.drinks.find((d) => d.id === detail_id));
   const compressing = $derived(live.processing.filter((i) => i.player_id === me_id));
   /** Anybody can bring a drink to somebody else, so only the drinker of a single drink is left out. */
   const barmen = $derived(live.players.filter((p) => logged.some((d) => d.player_id !== p.id)));
@@ -132,6 +133,7 @@
   function open_sheet(players: string[] | null) {
     sheet_for = players;
     first_photo = null;
+    now.setTime(Date.now());
     sheet_open = true;
   }
 
@@ -195,6 +197,7 @@
   }
 
   const time = (ts: number) => new Date(ts).toLocaleTimeString('sl-SI', { hour: '2-digit', minute: '2-digit' });
+  const day_time = (ts: number) => new Date(ts).toLocaleString('sl-SI', { weekday: 'long', hour: '2-digit', minute: '2-digit' });
   const can_undo = (d: { player_id: string; logged_by: string }) =>
     d.player_id === me_id || d.logged_by === me_id || live.room.host_id === me_id;
   let asking = $state<string | null>(null);
@@ -261,17 +264,17 @@
           </Incident>
         {:else if d}
           <li>
-            {#if d.photo}
-              <button class="thumb" aria-label="Povečaj sliko" onclick={() => (photo_view = d.photo)}>
-                <img src="/slika/{d.photo}" alt="" loading="lazy" />
-              </button>
-            {:else}
-              <span class="emoji">{d.emoji}</span>
-            {/if}
-            <span class="name">
-              {player(d.player_id)!.name}: {d.name}
-              <small>{fmt_volume(d.ml)}{d.mix ? `, ${d.mix}` : ''}, {time(d.ts)}{d.logged_by === d.player_id ? '' : `, zapis: ${player(d.logged_by)!.name}`}{d.barman && player(d.barman) ? `, barman: ${player(d.barman)!.name}` : ''}</small>
-            </span>
+            <button class="open" onclick={() => (detail_id = d.id)}>
+              {#if d.photo}
+                <img class="thumb" src="/slika/{d.photo}" alt="" loading="lazy" />
+              {:else}
+                <span class="emoji">{d.emoji}</span>
+              {/if}
+              <span class="name">
+                {player(d.player_id)!.name}: {d.name}
+                <small>{fmt_volume(d.ml)}{d.mix ? `, ${d.mix}` : ''}, {time(d.ts)}{d.logged_by === d.player_id ? '' : `, zapis: ${player(d.logged_by)!.name}`}{d.barman && player(d.barman) ? `, barman: ${player(d.barman)!.name}` : ''}</small>
+              </span>
+            </button>
             {#if can_undo(d)}
               {#if asking === d.id}
                 <button class="undo sure" onclick={() => { asking = null; undo([d.id]); }}>Res?</button>
@@ -313,6 +316,8 @@
   preset={sheet_for}
   players={live.players}
   menu={live.menu}
+  logged={[...live.drinks, ...waiting]}
+  now={now.getTime()}
   room_id={live.room.id}
   {me_id}
   {stage}
@@ -362,8 +367,34 @@
   {/if}
 </Dialog>
 
-<Dialog bind:open={() => photo_view !== null, (open) => { if (!open) photo_view = null; }} title="Slika">
-  <img class="full" src="/slika/{photo_view}" alt="Pijača" />
+{#snippet erase()}
+  {#if detail && can_undo(detail)}
+    {const id = $derived(detail.id)}
+    <button class={['btn quiet', { sure: asking === id }]} onclick={() => { if (asking === id) { asking = null; undo([id]); } else asking = id; }}>
+      {asking === id ? 'Res izbrišem?' : 'Izbriši'}
+    </button>
+  {/if}
+{/snippet}
+
+<Dialog
+  bind:open={() => detail !== undefined, (open) => { if (!open) detail_id = asking = null; }}
+  title={detail ? `${detail.emoji} ${detail.name}` : ''}
+  footer={erase}
+>
+  {#if detail}
+    {#if detail.photo}<img class="full" src="/slika/{detail.photo}" alt="Pijača" />{/if}
+    <dl class="details">
+      <dt>Pije</dt><dd>{player(detail.player_id)!.name}</dd>
+      <dt>Količina</dt><dd>{fmt_volume(detail.ml)}</dd>
+      {#if detail.mix}<dt>Razmerje</dt><dd>{detail.mix}</dd>{/if}
+      <dt>Alkohol</dt><dd>{fmt(detail.abv)} %</dd>
+      <dt>Enote</dt><dd>{fmt(units_of(detail))}</dd>
+      <dt>Čas</dt><dd>{day_time(detail.ts)}</dd>
+      <dt>Zapis</dt><dd>{player(detail.logged_by)!.name}</dd>
+      {#if detail.barman}<dt>Barman</dt><dd>{player(detail.barman)!.name}</dd>{/if}
+      {#if detail.photo_by}<dt>Slika</dt><dd>{player(detail.photo_by)!.name}</dd>{/if}
+    </dl>
+  {/if}
 </Dialog>
 
 <Menu bind:open={menu_open} state={live} empty={feed.length + live.processing.length + waiting.length === 0} {me_id} {mode} onmode={set_mode} />
@@ -503,20 +534,23 @@
   .feed .emoji {
     text-align: center;
   }
+  .open {
+    display: grid;
+    grid-column: 1 / 3;
+    grid-template-columns: 3.6rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.7rem;
+    min-height: 4rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+  }
   .thumb {
     width: 3.6rem;
     height: 3.6rem;
-    padding: 0;
-    border: 0;
     border-radius: 0.8rem;
-    overflow: hidden;
-    background: var(--panel);
-  }
-  .thumb img {
-    width: 100%;
-    height: 100%;
     object-fit: cover;
-    display: block;
   }
   .undo {
     min-height: 3.2rem;
@@ -527,7 +561,8 @@
     font-size: 1.05rem;
     font-weight: 700;
   }
-  .undo.sure {
+  .undo.sure,
+  .btn.sure {
     background: var(--doom);
     color: var(--bg);
   }
@@ -608,7 +643,22 @@
   }
   .full {
     width: 100%;
+    max-height: 55vh;
     border-radius: 1rem;
+    object-fit: contain;
+  }
+  .details {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.4rem 1.2rem;
+    font-size: 1.15rem;
+  }
+  .details dt {
+    color: var(--dim);
+  }
+  .details dd {
+    font-weight: 750;
+    overflow-wrap: anywhere;
   }
 
   /* A short phone needs the room for the leaderboard, so the incident button joins the row above. */

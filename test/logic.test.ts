@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fmt_volume, glass_choices, GLASSES, kind_of, learn, mixed_abv, nearest, plural, RATIOS, units_of, type Drink } from '../src/lib/drinks.ts';
+import { clean_ratio, fmt_volume, glass_choices, GLASSES, is_glass, kind_of, learn, mixed_abv, plural, ratio_choices, RATIOS, units_of, type Drink } from '../src/lib/drinks.ts';
 import { STARTER } from '../src/lib/starter.ts';
 import { compute_xp, level_of, night_of, title_of, TITLES, xp_for_level, type Shift } from '../src/lib/xp.ts';
 import { build_wrapped, wrapped_season } from '../src/lib/wrapped.ts';
@@ -121,6 +121,12 @@ test('photo: XP for whoever took it, once for a whole round', () => {
   assert.equal(compute_xp('ana', [drink('Pivo', 0, { photo: 'b.jpg', photo_by: 'ana' })]).total, 20 + 19 + 15 + 5);
 });
 
+test('typed glasses and ratios', () => {
+  assert.deepEqual([10, 400, 2000, 9, 2001, 33.3, NaN, '400', null].map(is_glass), [true, true, true, false, false, false, false, false, false]);
+  assert.deepEqual(['2:5', '2:4', '20:1', '0:1', '21:1', '1:', 'x', null].map(clean_ratio), ['2:5', '1:2', '20:1', null, null, null, null, null]);
+  assert.deepEqual([400, 275, 355, 45].map(fmt_volume), ['0,4 l', '2,75 dl', '0,355 l', '4,5 cl']);
+});
+
 test('titles rise with the level and end with the boss', () => {
   assert.ok(TITLES.every(([level], i) => i === 0 || level > TITLES[i - 1][0]));
   assert.equal(new Set(TITLES.map(([, title]) => title)).size, TITLES.length);
@@ -138,9 +144,12 @@ test('levels are monotonic and end at 100', () => {
 test('choices are the neighbours of the usual one', () => {
   assert.deepEqual(glass_choices(200), [200, 100, 250, 300, 500]);
   assert.deepEqual(glass_choices(100), [100, 200, 250, 300, 500]);
-  assert.deepEqual(glass_choices(500), [500, 300, 330, 1000]);
+  assert.deepEqual(glass_choices(500), [500, 330, 400, 1000]);
   assert.deepEqual(glass_choices(30), [30, 20, 50, 60]);
-  assert.deepEqual(nearest(RATIOS, '1:1'), ['1:2', '1:1', '2:1', '3:1']);
+  assert.deepEqual(ratio_choices('1:1'), ['1:2', '1:1', '2:1', '3:1']);
+  assert.deepEqual(ratio_choices('2:3'), ['1:2', '2:3', '1:1', '2:1'], 'a typed ratio finds its place');
+  assert.deepEqual(glass_choices(450), [450, 400, 500, 1000]);
+  assert.deepEqual(glass_choices(40), [40, 20, 30, 50, 60]);
   assert.deepEqual([500, 330, 250, 30].map(fmt_volume), ['0,5 l', '0,33 l', '2,5 dl', '3 cl']);
 });
 

@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { GLASSES, mixed_abv, RATIOS } from '#lib/drinks.ts';
+import { clean_ratio, is_glass, mixed_abv } from '#lib/drinks.ts';
 import { get, run } from '#lib/server/db.ts';
 import { need_drink } from '#lib/server/menu.ts';
 import { player_xp } from '#lib/server/players.ts';
@@ -19,8 +19,8 @@ export async function POST({ params, locals, request }: RequestEvent) {
   if (get('SELECT 1 FROM drinks WHERE id = ?', id)) return Response.json({ xp: 0 });
 
   const drink = need_drink(room.id, menu_id);
-  if (!GLASSES.includes(ml)) error(400, 'Neznan kozarec.');
-  if (mix !== null && !RATIOS.includes(mix)) error(400, 'Neznano razmerje.');
+  if (!is_glass(ml)) error(400, 'Količina naj bo med 10 in 2000 ml.');
+  if (mix !== null && clean_ratio(mix) !== mix) error(400, 'Neveljavno razmerje.');
   if (!Number.isFinite(ts)) error(400, 'Neveljaven čas.');
   const now = Date.now();
   const when = Math.min(now, Math.max(room.created, now - 86_400_000, ts));

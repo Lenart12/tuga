@@ -1,7 +1,8 @@
 <script lang="ts">
   import { api, message_of } from '#lib/api.ts';
   import Chips from '#lib/Chips.svelte';
-  import { fmt, fmt_volume, GLASSES, mixed_abv, parts_of, RATIOS, type MenuDrink } from '#lib/drinks.ts';
+  import { fmt, fmt_volume, GLASSES, MAX_ML, MIN_ML, mixed_abv, parts_of, RATIOS, type MenuDrink } from '#lib/drinks.ts';
+  import RatioPick from './RatioPick.svelte';
 
   let { drink, room_id, onsaved, oncancel }: {
     /** Null adds a new one. */
@@ -79,7 +80,7 @@
   {#if abv > 0}
     {#if mixed}
       <label class="field">Zmešano z<input bind:value={mixer} maxlength="16" placeholder="kola" required /></label>
-      <Chips label={parts_of({ abv, mixer: mixer || '…' })} note="{fmt(mixed_abv(abv, ratio))} %" options={RATIOS} value={ratio} onpick={(r) => (ratio = r)} />
+      <RatioPick label={parts_of({ abv, mixer: mixer || '…' })} note="{fmt(mixed_abv(abv, ratio))} %" options={RATIOS} value={ratio} onpick={(r) => (ratio = r)} />
       <button class="btn quiet" type="button" onclick={() => (mixed = false)}>Ni mešano</button>
     {:else}
       <button class="btn quiet" type="button" onclick={() => (mixed = true)}>+ Zmešano z …</button>
@@ -88,6 +89,10 @@
 
   {#if more || drink}
     <Chips label="Običajen kozarec" options={GLASSES} value={ml} onpick={(g) => (own_ml = g)} text={fmt_volume} />
+    <label class="field">
+      Ali po meri (ml)
+      <input type="number" inputmode="numeric" min={MIN_ML} max={MAX_ML} required value={ml} oninput={(e) => (own_ml = e.currentTarget.valueAsNumber)} />
+    </label>
     <Chips label="Sličica" options={EMOJI} value={emoji} onpick={(e) => (own_emoji = e)} columns={5} />
     {#if abv > 0}
       <button class="btn quiet" type="button" aria-pressed={at_once} onclick={() => (at_once = !at_once)}>Bližnjica zapiše takoj: {at_once ? 'da' : 'ne'}</button>

@@ -38,19 +38,33 @@ export interface Drink {
 }
 
 const SHOTS = [20, 30, 50, 60];
-const CUPS = [100, 200, 250, 300, 330, 500, 1000];
+const CUPS = [100, 200, 250, 300, 330, 400, 500, 1000];
 export const GLASSES = [...SHOTS, ...CUPS];
 export const RATIOS = ['1:5', '1:4', '1:3', '1:2', '1:1', '2:1', '3:1'];
 
-/** Four neighbours on a scale, so the usual choice always has something smaller and bigger next to it. */
-export function nearest<T>(scale: T[], usual: T): T[] {
-  const start = Math.min(Math.max(0, scale.indexOf(usual) - 1), scale.length - 4);
-  return scale.slice(start, start + 4);
+/** Any glass and ratio can be typed in, the lists above are only the ones to tap. */
+export const MIN_ML = 10;
+export const MAX_ML = 2000;
+export const is_glass = (ml: unknown): ml is number => Number.isInteger(ml) && (ml as number) >= MIN_ML && (ml as number) <= MAX_ML;
+
+/** The ratio in its shortest form, so 2:4 and 1:2 are the same one. Null if it is not a ratio. */
+export function clean_ratio(value: unknown): string | null {
+  const parts = typeof value === 'string' && /^\d{1,2}:\d{1,2}$/.test(value) ? value.split(':').map(Number) : [];
+  if (parts.length !== 2 || parts.some((n) => n < 1 || n > 20)) return null;
+  const divisor = (a: number, b: number): number => (b === 0 ? a : divisor(b, a % b));
+  return parts.map((n) => n / divisor(parts[0], parts[1])).join(':');
+}
+
+/** Four neighbours on a scale, so the usual choice, also a typed one, has something smaller and bigger next to it. */
+function nearest<T>(scale: T[], usual: T, size: (value: T) => number): T[] {
+  const all = [...new Set([...scale, usual])].sort((a, b) => size(a) - size(b));
+  const start = Math.min(Math.max(0, all.indexOf(usual) - 1), all.length - 4);
+  return all.slice(start, start + 4);
 }
 
 /** The usual glass first, then its neighbours. Half a litre is always there for anything that is not a shot. */
 export function glass_choices(usual: number): number[] {
-  const near = SHOTS.includes(usual) ? SHOTS : [...nearest(CUPS, usual), 500];
+  const near = usual < CUPS[0] ? SHOTS : [...nearest(CUPS, usual, Number), 500];
   return [...new Set([usual, ...near])];
 }
 
@@ -58,6 +72,7 @@ const strong_share = (ratio: string) => {
   const [strong, soft] = ratio.split(':').map(Number);
   return strong / (strong + soft);
 };
+export const ratio_choices = (usual: string) => nearest(RATIOS, usual, strong_share);
 export const mixed_abv = (abv: number, ratio: string | null) => (ratio ? Math.round(abv * strong_share(ratio) * 10) / 10 : abv);
 
 export type Kind = 'pivo' | 'vino' | 'kratko' | 'mesano' | 'brez';
@@ -116,11 +131,11 @@ export function learn(drinks: Drink[]): Record<string, Usual> {
 }
 
 const number_format = new Intl.NumberFormat('sl-SI', { maximumFractionDigits: 1 });
-const litre_format = new Intl.NumberFormat('sl-SI', { maximumFractionDigits: 2 });
+const litre_format = new Intl.NumberFormat('sl-SI', { maximumFractionDigits: 3 });
 export const fmt = (n: number) => number_format.format(n);
 
 export const fmt_volume = (ml: number) =>
-  ml >= 330 ? `${litre_format.format(ml / 1000)} l` : ml >= 100 ? `${fmt(ml / 100)} dl` : `${fmt(ml / 10)} cl`;
+  ml >= 330 ? `${litre_format.format(ml / 1000)} l` : ml >= 100 ? `${litre_format.format(ml / 100)} dl` : `${fmt(ml / 10)} cl`;
 
 /** Slovenian plural: 1 pijača, 2 pijači, 3 pijače, 5 pijač. */
 export function plural(n: number, one: string, two: string, few: string, many: string) {

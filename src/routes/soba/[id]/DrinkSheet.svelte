@@ -1,21 +1,24 @@
 <script lang="ts">
   import { api, message_of } from '#lib/api.ts';
   import Camera from '#lib/Camera.svelte';
-  import Chips from '#lib/Chips.svelte';
   import Dialog from '#lib/Dialog.svelte';
-  import { fmt_volume, glass_choices, GLASSES, nearest, normalize, parts_of, RATIOS, type MenuDrink } from '#lib/drinks.ts';
+  import { fmt_volume, glass_choices, GLASSES, is_glass, MAX_ML, MIN_ML, normalize, parts_of, ratio_choices, type MenuDrink } from '#lib/drinks.ts';
   import type { RoomPlayer } from '#lib/server/rooms.ts';
   import { toast } from '#lib/toast.svelte.ts';
   import DrinkForm from './DrinkForm.svelte';
   import People from './People.svelte';
+  import RatioPick from './RatioPick.svelte';
 
-  let { open = $bindable(), photo = $bindable(), preset, players, menu, room_id, me_id, stage, onlog }: {
+  let { open = $bindable(), photo = $bindable(), preset, players, menu, logged, now, room_id, me_id, stage, onlog }: {
     open: boolean;
     photo: string | null;
     /** Null asks who the drink is for first. */
     preset: string[] | null;
     players: RoomPlayer[];
     menu: MenuDrink[];
+    /** What is already on the log, also what still waits for signal. */
+    logged: { name: string; player_id: string; ts: number }[];
+    now: number;
     room_id: string;
     me_id: string;
     stage: number;
@@ -35,6 +38,7 @@
   let current = $state.raw<MenuDrink | null>(null);
   let ratio = $state<string | null>(null);
   let all_glasses = $state(false);
+  let own_ml = $state<number | null>(null);
   let shown_since = 0;
 
   $effect(() => {
@@ -68,6 +72,13 @@
     return stage === 2 && !all_glasses ? list.slice(0, 2) : list;
   });
 
+  /** A hint against logging the same glass twice: when one of the drinkers last got this drink, if that was just now. */
+  function just_had(drink: MenuDrink) {
+    const same = logged.filter((d) => picked.includes(d.player_id) && normalize(d.name) === normalize(drink.name));
+    const minutes = Math.max(0, Math.floor((now - Math.max(...same.map((d) => d.ts))) / 60_000));
+    return minutes >= 5 ? null : minutes === 0 ? 'pravkar' : `pred ${minutes} min`;
+  }
+
   const name_of = (id: string) => (id === me_id ? 'ti' : players.find((p) => p.id === id)!.name);
   const only_me = $derived(picked.length === 1 && picked[0] === me_id);
   const title = $derived(
@@ -88,6 +99,7 @@
       current = drink;
       ratio = null;
       all_glasses = false;
+      own_ml = null;
       shown_since = Date.now();
       step = 'glass';
     }
@@ -121,7 +133,16 @@
 {#snippet tile(drink: MenuDrink, shortcut: boolean)}
   <button class={['tile', { editing }]} onclick={() => choose(drink, shortcut)}>
     <span class="emoji">{drink.emoji}</span>
-    <span class="label">{drink.name}{#if shortcut && drink.at_once}<small>{fmt_volume(usual_glass(drink) ?? drink.ml)}</small>{:else if editing}<small>uredi</small>{/if}</span>
+    <span class="label">{drink.name}
+      {#if editing}
+        <small>uredi</small>
+      {:else if (shortcut && drink.at_once) || just_had(drink)}
+        <small>
+          {#if shortcut && drink.at_once}{fmt_volume(usual_glass(drink) ?? drink.ml)}{/if}
+          {#if just_had(drink)}<b>{just_had(drink)}</b>{/if}
+        </small>
+      {/if}
+    </span>
   </button>
 {/snippet}
 
@@ -152,11 +173,12 @@
     <DrinkForm drink={current} {room_id} onsaved={saved} oncancel={() => saved(null, false)} />
   {:else if step === 'glass' && current}
     {const drink = $derived(current)}
+    {#if just_had(drink)}<p class="again">Že zapisano {just_had(drink)}.</p>{/if}
     {#if drink.mixer}
-      <Chips
+      <RatioPick
         label={parts_of(drink)}
         note={ratio === null && usual_ratio(drink) === null ? 'vsak po svoje' : undefined}
-        options={nearest(RATIOS, usual_ratio(drink) ?? drink.ratio!)}
+        options={ratio_choices(usual_ratio(drink) ?? drink.ratio!)}
         value={ratio ?? usual_ratio(drink)}
         onpick={(r) => { if (settled()) ratio = r; }}
       />
@@ -168,7 +190,17 @@
         </button>
       {/each}
     </div>
-    {#if !all_glasses}<button class="btn quiet" onclick={() => (all_glasses = true)}>Drug kozarec</button>{/if}
+    {#if all_glasses}
+      <form class="own" onsubmit={(event) => { event.preventDefault(); onlog(drink, picked, own_ml, ratio); }}>
+        <label class="field">
+          Po meri (ml)
+          <input type="number" inputmode="numeric" min={MIN_ML} max={MAX_ML} required bind:value={own_ml} />
+        </label>
+        <button class="btn">{is_glass(own_ml) ? `Zapiši ${fmt_volume(own_ml)}` : 'Zapiši'}</button>
+      </form>
+    {:else}
+      <button class="btn quiet" onclick={() => (all_glasses = true)}>Drug kozarec</button>
+    {/if}
     <button class="btn quiet" onclick={() => (step = 'drink')}>Druga pijača</button>
   {:else if step === 'all'}
     <button class="btn" onclick={() => { current = null; step = 'form'; }}>+ Nova pijača</button>
@@ -244,6 +276,13 @@
     font-weight: 500;
     opacity: 0.8;
   }
+  .again,
+  .label b {
+    color: var(--beer);
+  }
+  .tile:active b {
+    color: inherit;
+  }
   .stage-1 .tile {
     min-height: 9rem;
   }
@@ -269,6 +308,12 @@
   .glass:first-child,
   .drunk .glass {
     grid-column: 1 / -1;
+  }
+  .own {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: end;
+    gap: 0.6rem;
   }
   .glass {
     display: flex;

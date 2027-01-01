@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { error } from '@sveltejs/kit';
-import { GLASSES, normalize, RATIOS, type MenuDrink, type Recipe } from '../drinks.ts';
+import { clean_ratio, is_glass, normalize, type MenuDrink, type Recipe } from '../drinks.ts';
 import { STARTER } from '../starter.ts';
 import { all, get, run } from './db.ts';
 import { clean_text } from './players.ts';
@@ -78,14 +78,15 @@ export function clean_drink(body: Record<string, unknown>): Recipe {
   const abv = Number(body.abv);
   const ml = Number(body.ml);
   if (!(abv >= 0 && abv <= 96)) error(400, 'Alkohol naj bo med 0 in 96 %.');
-  if (!GLASSES.includes(ml)) error(400, 'Neznan kozarec.');
+  if (!is_glass(ml)) error(400, 'Količina naj bo med 10 in 2000 ml.');
   const mixer = abv > 0 && typeof body.mixer === 'string' && body.mixer.trim() ? clean_text(body.mixer, 16, 'Dodatek') : null;
-  if (mixer && !RATIOS.includes(body.ratio as string)) error(400, 'Neznano razmerje.');
+  const ratio = mixer ? clean_ratio(body.ratio) : null;
+  if (mixer && ratio === null) error(400, 'Neveljavno razmerje.');
   return {
     name: clean_text(body.name, 24, 'Ime pijače'),
     emoji: clean_text(body.emoji, 4, 'Sličica'),
     abv, mixer, ml,
-    ratio: mixer ? (body.ratio as string) : null,
+    ratio,
     at_once: abv > 0 && body.at_once === true,
   };
 }
