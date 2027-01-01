@@ -322,7 +322,7 @@
     max-width: 34rem;
     min-height: 7.5rem;
     margin: 0 auto;
-    padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+    padding: 1rem 1rem max(1rem, env(safe-area-inset-bottom));
   }
   .controls:not(:has(.shutter)) {
     grid-template-columns: 1fr 1.25fr;

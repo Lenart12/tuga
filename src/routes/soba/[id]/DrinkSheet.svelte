@@ -7,6 +7,7 @@
   import type { RoomPlayer } from '#lib/server/rooms.ts';
   import { toast } from '#lib/toast.svelte.ts';
   import DrinkForm from './DrinkForm.svelte';
+  import People from './People.svelte';
 
   let { open = $bindable(), photo = $bindable(), preset, players, menu, room_id, me_id, stage, onlog }: {
     open: boolean;
@@ -77,7 +78,6 @@
     : only_me ? 'Kaj piješ?'
     : `Pijača: ${picked.map(name_of).join(', ')}`
   );
-  const others_first = $derived([...players].sort((a, b) => Number(a.id === me_id) - Number(b.id === me_id)));
 
   function choose(drink: MenuDrink, shortcut: boolean) {
     if (editing) {
@@ -145,17 +145,9 @@
     </form>
   {:else if step === 'who'}
     <p>Za rundo izberi več ljudi.</p>
-    <div class="grid">
-      {#each others_first as p (p.id)}
-        <button class="tile who" aria-pressed={picked.includes(p.id)} onclick={() => toggle(p.id)}>
-          <span class="emoji">{picked.includes(p.id) ? '✅' : p.emoji}</span>
-          <span class="label">{p.id === me_id ? 'Jaz' : p.name}</span>
-        </button>
-      {/each}
-      <button class="tile" onclick={() => (adding_guest = true)}>
-        <span class="emoji">➕</span><span class="label">Nekdo drug</span>
-      </button>
-    </div>
+    <People {players} {me_id} {picked} onpick={toggle}>
+      <button onclick={() => (adding_guest = true)}><span>➕</span>Nekdo drug</button>
+    </People>
   {:else if step === 'form'}
     <DrinkForm drink={current} {room_id} onsaved={saved} oncancel={() => saved(null, false)} />
   {:else if step === 'glass' && current}
@@ -302,8 +294,7 @@
     min-height: 7rem;
     font-size: 2rem;
   }
-  .usual,
-  .who[aria-pressed='true'] {
+  .usual {
     border-color: var(--beer);
     background: var(--panel-2);
   }
@@ -312,5 +303,31 @@
     max-height: 30vh;
     object-fit: cover;
     border-radius: 1rem;
+  }
+
+  @media (max-height: 720px) {
+    .grid:not(.stage-1, .stage-2) {
+      gap: 0.6rem;
+    }
+    .grid:not(.stage-1, .stage-2) .tile {
+      gap: 0.1rem;
+      min-height: 4.7rem;
+      padding: 0.2rem 0.4rem;
+    }
+    .grid:not(.stage-1, .stage-2) .emoji {
+      font-size: 1.9rem;
+    }
+    .stage-1 .tile {
+      min-height: 7rem;
+    }
+    .glasses {
+      gap: 0.6rem;
+    }
+    .glass {
+      min-height: 3.7rem;
+    }
+    .drunk .glass {
+      min-height: 6rem;
+    }
   }
 </style>

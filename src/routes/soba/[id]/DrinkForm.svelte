@@ -104,7 +104,27 @@
     </button>
   {:else}
     <button class="btn">Dodaj in zapiši</button>
-    <button class="btn quiet" type="button" disabled={!name.trim() || (mixed && !mixer.trim())} onclick={() => save(false)}>Samo dodaj</button>
   {/if}
-  <button class="btn quiet" type="button" onclick={oncancel}>Prekliči</button>
+  <div class="pair">
+    <button class="btn quiet" type="button" onclick={oncancel}>Prekliči</button>
+    {#if !drink}
+      <button class="btn quiet" type="button" disabled={!name.trim() || (mixed && !mixer.trim())} onclick={() => save(false)}>Samo dodaj</button>
+    {/if}
+  </div>
 </form>
+
+<style>
+  .pair {
+    display: flex;
+    gap: 0.8rem;
+  }
+  .pair .btn {
+    flex: 1;
+  }
+
+  @media (max-height: 720px) {
+    .stack {
+      gap: 0.7rem;
+    }
+  }
+</style>

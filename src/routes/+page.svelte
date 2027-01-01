@@ -28,7 +28,7 @@
 
 <main class="page">
   <header>
-    <Face mood={data.me ? 1 : 0} size="5.5rem" />
+    <Face mood={data.me ? 1 : 0} size="min(5.5rem, 12vh)" />
     <h1>Tuga <span>counter of doom</span></h1>
   </header>
 
@@ -68,6 +68,7 @@
     <section class="panel stack">
       <h2>{data.me.emoji} {data.me.name}</h2>
       <LevelBar player={data.me} />
+      {#if !data.has_email}<a href="/profil#prijava">Že imaš profil? Prijava z e-pošto</a>{/if}
     </section>
     <nav>
       <a class="btn quiet" href="/lestvica">Lestvica</a>
@@ -132,7 +133,19 @@
   }
   nav {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.75rem;
+    grid-template-columns: repeat(3, auto);
+    gap: 0.5rem;
+  }
+  nav .btn {
+    padding-inline: 0.4rem;
+  }
+
+  @media (max-height: 720px) {
+    h1 {
+      font-size: 2.2rem;
+    }
+    .wrapped {
+      padding-block: 0.8rem;
+    }
   }
 </style>

@@ -158,7 +158,7 @@
     min-height: 100dvh;
     display: grid;
     grid-template-rows: auto 1fr auto;
-    padding: calc(1rem + env(safe-area-inset-top)) 1.2rem calc(1rem + env(safe-area-inset-bottom));
+    padding: calc(1rem + env(safe-area-inset-top)) 1.2rem 0;
     background: var(--back);
     color: var(--ink);
     transition: background 0.4s;
@@ -284,9 +284,14 @@
     display: grid;
     grid-template-columns: 5rem 1fr;
     gap: 1rem;
+    position: sticky;
+    bottom: 0;
     width: 100%;
     max-width: 34rem;
     margin: 0 auto;
+    padding: 0.6rem 0 max(1rem, env(safe-area-inset-bottom));
+    background: var(--back);
+    transition: background 0.4s;
   }
   nav .btn {
     min-height: 4rem;
@@ -300,6 +305,35 @@
     background: none;
     border-color: var(--ink);
     color: var(--ink);
+  }
+  @media (max-height: 720px) {
+    section {
+      gap: 0.7rem;
+      padding: 1rem 0;
+      font-size: 1.25rem;
+    }
+    h1 {
+      font-size: 2rem;
+    }
+    .huge {
+      font-size: 5rem;
+    }
+    .chart {
+      height: 12rem;
+    }
+    dl {
+      grid-template-columns: auto 1fr;
+      align-items: baseline;
+      gap: 0.5rem 1rem;
+    }
+    dd {
+      margin: 0;
+      font-size: 1.3rem;
+      overflow-wrap: anywhere;
+    }
+    nav .btn {
+      min-height: 3.5rem;
+    }
   }
   @keyframes rise {
     from {

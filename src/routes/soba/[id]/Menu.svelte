@@ -118,8 +118,9 @@
 <style>
   img {
     display: block;
-    width: 100%;
+    width: min(100%, 45vh);
     height: auto;
+    margin: 0 auto;
     border-radius: 1rem;
   }
   section {

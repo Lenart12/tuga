@@ -27,7 +27,7 @@ export function create_player(name: string, emoji: string, is_guest = false): Pl
   return get_player(id)!;
 }
 
-const DRINK_COLUMNS = 'id, room_id, player_id, logged_by, barman, name, emoji, ml, abv, mix, photo, ts';
+const DRINK_COLUMNS = 'id, room_id, player_id, logged_by, barman, name, emoji, ml, abv, mix, photo, photo_by, ts';
 /** node:sqlite rows have no prototype, which SvelteKit refuses to serialize. */
 export const plain = <T extends object>(rows: T[]): T[] => rows.map((row) => ({ ...row }));
 
@@ -39,9 +39,10 @@ export const drinks_of_player = (player_id: string) =>
 
 export function player_xp(player_id: string) {
   const drinks = all<Drink>(
-    `SELECT ${DRINK_COLUMNS} FROM drinks WHERE (player_id = ? OR logged_by = ? OR barman = ?) AND deleted = 0
+    `SELECT ${DRINK_COLUMNS} FROM drinks WHERE (player_id = ? OR logged_by = ? OR barman = ? OR photo_by = ?) AND deleted = 0
      UNION SELECT ${DRINK_COLUMNS} FROM drinks
      WHERE room_id IN (SELECT room_id FROM drivers WHERE player_id = ?) AND deleted = 0`,
+    player_id,
     player_id,
     player_id,
     player_id,
@@ -76,6 +77,7 @@ export function merge_players(from: string, to: string) {
     run('UPDATE drinks SET player_id = ? WHERE player_id = ?', to, from);
     run('UPDATE drinks SET logged_by = ? WHERE logged_by = ?', to, from);
     run('UPDATE drinks SET barman = ? WHERE barman = ?', to, from);
+    run('UPDATE drinks SET photo_by = ? WHERE photo_by = ?', to, from);
     // Nobody is the barman of their own drink, which joining two profiles could otherwise produce.
     run('UPDATE drinks SET barman = NULL WHERE player_id = ? AND barman = ?', to, to);
     run('UPDATE incidents SET player_id = ? WHERE player_id = ?', to, from);

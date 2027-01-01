@@ -85,9 +85,15 @@ button {
 .page {
   max-width: 34rem;
   margin: 0 auto;
-  padding: 1rem 1rem calc(2rem + env(safe-area-inset-bottom));
+  padding: 1rem 1rem calc(1rem + max(1rem, env(safe-area-inset-bottom)));
   display: grid;
   gap: 1.25rem;
+}
+
+@media (max-height: 720px) {
+  .page {
+    gap: 0.9rem;
+  }
 }
 
 .btn {

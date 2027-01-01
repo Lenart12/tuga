@@ -49,7 +49,7 @@ Vse pijače ostanejo dosegljive z enim dotikom. Način se da vklopiti ali izklop
 | Prihod na žurko, enkrat na noč | 20 |
 | Alkohol | 10 na enoto |
 | Voda in brezalkoholno | 10 na pijačo |
-| Slika | 5 |
+| Slika pijače, za tistega, ki slika (runda šteje enkrat) | 5 |
 | Pijača, ki je še nisi pil | 15 |
 | Voznik: alkoholna pijača drugega na žurki | 5 |
 | Zapis za prijatelja | 3 |

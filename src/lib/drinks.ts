@@ -32,6 +32,8 @@ export interface Drink {
   /** The ratio of a mixed drink, for example "2:1". */
   mix: string | null;
   photo: string | null;
+  /** Who added the photo. */
+  photo_by: string | null;
   ts: number;
 }
 

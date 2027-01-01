@@ -8,7 +8,7 @@
     close?: string;
     primary_close?: boolean;
     children: Snippet;
-    /** Stays visible above the close button. */
+    /** Stays visible beside the close button. */
     footer?: Snippet;
   } = $props();
 
@@ -69,10 +69,34 @@
   .bottom {
     position: sticky;
     bottom: 0;
-    display: grid;
-    gap: 0.9rem;
+    display: flex;
+    gap: 0.8rem;
     margin: 0 -1rem;
-    padding: 0.8rem 1rem calc(1rem + env(safe-area-inset-bottom));
+    padding: 0.8rem 1rem max(1rem, env(safe-area-inset-bottom));
     background: var(--bg);
+  }
+  /* The main button is wider and on the right, under the thumb. */
+  .bottom > :global(.btn) {
+    flex: 2 1 0;
+  }
+  .bottom > :global(.quiet) {
+    flex-grow: 1;
+    order: -1;
+  }
+
+  @media (max-height: 720px) {
+    h1 {
+      font-size: 1.5rem;
+    }
+    .inner {
+      gap: 0.7rem;
+      padding-top: 0.9rem;
+    }
+    .body {
+      gap: 0.7rem;
+    }
+    .bottom {
+      padding-block: 0.6rem max(0.7rem, env(safe-area-inset-bottom));
+    }
   }
 </style>

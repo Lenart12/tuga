@@ -37,12 +37,15 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS drinks (
     id TEXT PRIMARY KEY, room_id TEXT NOT NULL, player_id TEXT NOT NULL, logged_by TEXT NOT NULL,
     name TEXT NOT NULL, emoji TEXT NOT NULL, ml REAL NOT NULL, abv REAL NOT NULL, mix TEXT,
-    photo TEXT, ts INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, barman TEXT
+    photo TEXT, ts INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, barman TEXT,
+    photo_by TEXT
   );
   CREATE INDEX IF NOT EXISTS drinks_room ON drinks (room_id, ts);
   CREATE INDEX IF NOT EXISTS drinks_player ON drinks (player_id);
   CREATE INDEX IF NOT EXISTS drinks_logged ON drinks (logged_by);
   CREATE INDEX IF NOT EXISTS drinks_photo ON drinks (photo);
+  CREATE INDEX IF NOT EXISTS drinks_photo_by ON drinks (photo_by);
+  CREATE INDEX IF NOT EXISTS drinks_barman ON drinks (barman);
   -- ts is 0 until the incident is published, which for one with a video is after the upload.
   -- raw is the uploaded video while it waits to be compressed, raw_tries how many times that was started.
   CREATE TABLE IF NOT EXISTS incidents (
@@ -61,12 +64,6 @@ db.exec(`
     attempts INTEGER NOT NULL DEFAULT 0, sent INTEGER NOT NULL
   );
 `);
-
-// CREATE TABLE IF NOT EXISTS leaves an existing table as it is, so a column added after the first party needs its own step.
-const has_column = (table: string, column: string) =>
-  db.prepare('SELECT 1 FROM pragma_table_info(?) WHERE name = ?').get(table, column) !== undefined;
-if (!has_column('drinks', 'barman')) db.exec('ALTER TABLE drinks ADD COLUMN barman TEXT');
-db.exec('CREATE INDEX IF NOT EXISTS drinks_barman ON drinks (barman)');
 
 export const all = <T>(sql: string, ...args: SQLInputValue[]) => db.prepare(sql).all(...args) as T[];
 export const get = <T>(sql: string, ...args: SQLInputValue[]) => db.prepare(sql).get(...args) as T | undefined;

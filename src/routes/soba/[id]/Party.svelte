@@ -16,6 +16,7 @@
   import Incident from './Incident.svelte';
   import IncidentSheet from './IncidentSheet.svelte';
   import Menu from './Menu.svelte';
+  import People from './People.svelte';
 
   let { initial, me_id }: { initial: RoomState; me_id: string } = $props();
 
@@ -72,9 +73,7 @@
 
   const compressing = $derived(live.processing.filter((i) => i.player_id === me_id));
   /** Anybody can bring a drink to somebody else, so only the drinker of a single drink is left out. */
-  const barmen = $derived(
-    live.players.filter((p) => logged.some((d) => d.player_id !== p.id)).sort((a, b) => Number(a.id === me_id) - Number(b.id === me_id))
-  );
+  const barmen = $derived(live.players.filter((p) => logged.some((d) => d.player_id !== p.id)));
 
   let loading = false;
   let again = false;
@@ -297,10 +296,14 @@
     <div class="actions">
       <button class="btn" onclick={() => open_sheet([me_id])}>Zame</button>
       <button class="btn outline" onclick={() => open_sheet(null)}>Za druge</button>
+      <button class="btn danger incident" aria-label="Incident reportaža" onclick={() => (incident_open = true)}>
+        {#if incident_progress === null}
+          🚨<span class="long">Incident reportaža</span>
+        {:else}
+          <span class="long">Nalaganje incidenta,</span>{Math.round(incident_progress * 100)} %
+        {/if}
+      </button>
     </div>
-    <button class="btn danger incident" onclick={() => (incident_open = true)}>
-      {incident_progress === null ? '🚨 Incident reportaža' : `Nalaganje incidenta, ${Math.round(incident_progress * 100)} %`}
-    </button>
   </footer>
 </div>
 
@@ -316,17 +319,16 @@
   onlog={log}
 />
 
-<Dialog bind:open={logged_open} title={crediting ? 'Kdo je šel po pijačo?' : 'Na zdravje!'} close="V redu" primary_close>
+{#snippet take_back()}
+  {#if !crediting}<button class="btn quiet" onclick={() => undo(logged.map((d) => d.id))}>Razveljavi</button>{/if}
+{/snippet}
+
+<Dialog bind:open={logged_open} footer={take_back} title={crediting ? 'Kdo je šel po pijačo?' : 'Na zdravje!'} close="V redu" primary_close>
   {#if logged.length && crediting}
     <p>Barman dobi {XP_RULES.barman} XP za vsako pijačo, ki jo prinese komu drugemu.</p>
-    <div class="people">
-      {#each barmen as p (p.id)}
-        <button aria-pressed={p.id === logged_barman} onclick={() => credit(p.id)}>
-          <span class="emoji">{p.emoji}</span>{p.id === me_id ? 'Jaz' : p.name}
-        </button>
-      {/each}
-    </div>
-    <button class="btn quiet" onclick={() => (logged_barman === null ? (crediting = false) : credit(null))}>Nihče</button>
+    <People players={barmen} {me_id} picked={logged_barman === null ? [] : [logged_barman]} onpick={credit}>
+      <button onclick={() => (logged_barman === null ? (crediting = false) : credit(null))}><span>🚫</span>Nihče</button>
+    </People>
   {:else if logged.length}
     <div class="logged">
       <span class="huge">{logged[0].emoji}</span>
@@ -345,7 +347,6 @@
         🤵 {logged_barman === null ? 'Kdo je šel po pijačo?' : `Barman: ${logged_barman === me_id ? 'ti' : player(logged_barman)?.name}`}
       </button>
     {/if}
-    <button class="btn quiet" onclick={() => undo(logged.map((d) => d.id))}>Razveljavi</button>
   {/if}
 </Dialog>
 
@@ -534,7 +535,7 @@
   footer {
     position: sticky;
     bottom: 0;
-    padding: 0 0 calc(0.8rem + env(safe-area-inset-bottom));
+    padding-bottom: max(0.8rem, env(safe-area-inset-bottom));
     background: var(--bg);
   }
   .hud {
@@ -578,13 +579,11 @@
   .actions .btn:first-child {
     font: 400 1.7rem/1 var(--display);
   }
-  .incident {
-    width: calc(100% - 2rem);
+  .actions .incident {
+    grid-column: 1 / -1;
     min-height: 3rem;
-    margin: 0.7rem 1rem 0;
     font-size: 1.05rem;
   }
-
   .logged {
     display: grid;
     justify-items: center;
@@ -592,33 +591,6 @@
     padding: 1rem 0;
     text-align: center;
     font-size: 1.3rem;
-  }
-  .people {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.9rem;
-  }
-  .people button {
-    display: grid;
-    justify-items: center;
-    align-content: center;
-    gap: 0.3rem;
-    min-height: 5.5rem;
-    padding: 0.4rem;
-    border: 4px solid var(--line);
-    border-radius: 1.2rem;
-    background: var(--panel);
-    font-size: 1.25rem;
-    font-weight: 750;
-    line-height: 1.15;
-    overflow-wrap: anywhere;
-  }
-  .people button[aria-pressed='true'] {
-    border-color: var(--beer);
-    background: var(--panel-2);
-  }
-  .people .emoji {
-    font-size: 2.3rem;
   }
   .huge {
     font-size: 6rem;
@@ -637,5 +609,37 @@
   .full {
     width: 100%;
     border-radius: 1rem;
+  }
+
+  /* A short phone needs the room for the leaderboard, so the incident button joins the row above. */
+  @media (max-height: 720px) {
+    .hud {
+      padding-block: 0;
+    }
+    .actions {
+      grid-template-columns: 1.25fr 1fr auto;
+      gap: 0.6rem;
+    }
+    .actions .incident {
+      grid-column: auto;
+      min-width: 4rem;
+      padding-inline: 0.5rem;
+      font-size: 1.5rem;
+    }
+    .long {
+      display: none;
+    }
+    .huge {
+      font-size: 4rem;
+    }
+    .logged {
+      padding: 0;
+    }
+  }
+  /* A phone on its side. */
+  @media (max-height: 450px) {
+    .hud {
+      display: none;
+    }
   }
 </style>

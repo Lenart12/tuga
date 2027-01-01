@@ -32,6 +32,7 @@ export interface XpResult {
 /**
  * XP is always derived from the log, so undoing a drink also takes its XP back.
  * A driver gets the better of two for each night at a party: XP for own alcohol, or assists for what others drink.
+ * The photo counts for whoever took it, once per picture: the drinks of a round share their time and their photo.
  * The barman gets XP for every drink brought to somebody else, whatever is in the glass.
  */
 export function compute_xp(player_id: string, drinks: Drink[], shifts: Shift[] = []): XpResult {
@@ -53,18 +54,22 @@ export function compute_xp(player_id: string, drinks: Drink[], shifts: Shift[] =
 
   const arrived = new Set<string>();
   const known = new Set<string>();
+  const pictures = new Set<number>();
   const by_drink: Record<string, number> = {};
   let total = 0;
 
   for (const drink of [...drinks].sort((a, b) => a.ts - b.ts)) {
     let xp = 0;
+    if (drink.photo && drink.photo_by === player_id && !pictures.has(drink.ts)) {
+      pictures.add(drink.ts);
+      xp += XP_RULES.photo;
+    }
     if (drink.player_id === player_id) {
       const night = night_of(drink.ts);
       if (!arrived.has(night)) xp += XP_RULES.arrival;
       arrived.add(night);
       if (drink.abv === 0) xp += XP_RULES.soft;
       else if (!assists_win(drink)) xp += units_xp(drink);
-      if (drink.photo) xp += XP_RULES.photo;
       const name = normalize(drink.name);
       if (!known.has(name)) xp += XP_RULES.new_drink;
       known.add(name);

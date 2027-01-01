@@ -52,4 +52,10 @@
   button[aria-pressed='true'] {
     border-color: var(--beer);
   }
+
+  @media (max-height: 620px) {
+    .faces {
+      max-height: 9.6rem;
+    }
+  }
 </style>

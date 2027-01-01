@@ -18,7 +18,7 @@ export async function POST({ params, locals, request }: RequestEvent) {
   if (image.subarray(0, 3).toString('hex') !== 'ffd8ff') error(400, 'To ni slika JPEG.');
   const name = `${crypto.randomUUID()}.jpg`;
   fs.writeFileSync(path.join(PHOTO_DIR, name), image);
-  run('UPDATE drinks SET photo = ? WHERE id = ?', name, drink.id);
+  run('UPDATE drinks SET photo = ?, photo_by = ? WHERE id = ?', name, player.id, drink.id);
   if (drink.photo) fs.rmSync(path.join(PHOTO_DIR, drink.photo), { force: true });
   announce(need_room(drink.room_id), { kind: 'change' });
   return Response.json({ photo: name });

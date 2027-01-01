@@ -45,14 +45,14 @@
     <button class="btn">Shrani ime in obraz</button>
   </form>
 
-  <section class="panel stack">
-    <h2>Shrani profil</h2>
+  <section class="panel stack" id="prijava">
+    <h2>{data.email ? 'E-pošta' : 'Prijava z e-pošto'}</h2>
     {#if data.email}
       <p>Profil je vezan na <strong>{data.email}</strong>. Na novem telefonu izberi »Že imam profil«.</p>
       <button class="btn quiet" onclick={sign_out}>Odjava</button>
     {:else}
-      <p>Profil je samo na tem telefonu. Z e-pošto ga odpreš tudi na drugem.</p>
-      <SignIn ondone={() => refreshAll()} />
+      <p>Profil je zdaj samo na tem telefonu. Z e-pošto ga odpreš tudi na drugem. Če s tem naslovom že imaš profil, se bosta združila.</p>
+      <SignIn ondone={() => location.replace('/profil')} />
     {/if}
   </section>
 
@@ -63,8 +63,9 @@
       <dt>Enota alkohola</dt><dd>{XP_RULES.per_unit}</dd>
       <dt>Brezalkoholna pijača</dt><dd>{XP_RULES.soft}</dd>
       <dt>Prvič zapisana pijača</dt><dd>{XP_RULES.new_drink}</dd>
-      <dt>Slika</dt><dd>{XP_RULES.photo}</dd>
+      <dt>Slika pijače, za tistega, ki slika</dt><dd>{XP_RULES.photo}</dd>
       <dt>Zapis za drugega</dt><dd>{XP_RULES.for_friend}</dd>
+      <dt>Barman: prinesena pijača</dt><dd>{XP_RULES.barman}</dd>
       <dt>Assist za voznika</dt><dd>{XP_RULES.assist}</dd>
     </dl>
     <h2>Nazivi</h2>
